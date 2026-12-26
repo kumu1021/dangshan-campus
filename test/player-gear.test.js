@@ -79,8 +79,36 @@ test('HTTP model allowlist, GLB structure, skeleton sockets and geometry budgets
   const b=Buffer.from(await r.arrayBuffer());assert.equal(b.toString('utf8',0,4),'glTF');
   assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);
   const doc=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
-  assert(doc.accessors[doc.meshes[0].primitives[0].indices].count/3<15000);
-  if(!file.includes('weapons'))assert(doc.skins[0].joints.some(i=>doc.nodes[i].name==='RightHand'));
+  const prim=doc.meshes[0].primitives[0];
+  const triangles=doc.accessors[prim.indices].count/3;
+  if(file.includes('weapons')){assert(triangles<15000);continue}
+  const [min,max]=file.endsWith('/thanos.glb')?[15000,30000]:[8000,15000];
+  assert(triangles>=min&&triangles<=max,file+' triangle budget');
+  assert.equal(doc.meshes.length,1);
+  assert.equal(doc.meshes[0].primitives.length,1);
+  const bones=doc.skins[0].joints.map(i=>doc.nodes[i].name);
+  assert.deepEqual(bones.slice(0,6),['Root','LeftLeg','LeftArm','RightLeg','RightArm','Head']);
+  assert(bones.includes('RightHand'));
+  const pbr=doc.materials[prim.material].pbrMetallicRoughness;
+  for(const slot of [pbr.baseColorTexture,pbr.metallicRoughnessTexture]){
+   assert(doc.images[doc.textures[slot.index].source].bufferView!=null);
+  }
+  for(const key of ['TEXCOORD_0','COLOR_0','JOINTS_0','WEIGHTS_0'])assert(prim.attributes[key]!=null);
+  // The instanced rig reads the first two influences and uses the hands as sockets only.
+  const data=28+b.readUInt32LE(12);
+  function stream(key,componentType,width){
+   const a=doc.accessors[prim.attributes[key]],v=doc.bufferViews[a.bufferView];
+   assert.equal(a.componentType,componentType);assert.equal(a.type,'VEC4');
+   const start=data+(v.byteOffset||0)+(a.byteOffset||0);
+   return i=>start+i*(v.byteStride||width);
+  }
+  const weights=stream('WEIGHTS_0',5126,16),joints=stream('JOINTS_0',5121,4);
+  for(let i=0;i<doc.accessors[prim.attributes.POSITION].count;i++){
+   const w=weights(i),j=joints(i);
+   assert(Math.abs(b.readFloatLE(w)+b.readFloatLE(w+4)-1)<1e-5);
+   assert.equal(b.readFloatLE(w+8),0);assert.equal(b.readFloatLE(w+12),0);
+   assert(b[j]<6&&(!b.readFloatLE(w+4)||b[j+1]<6));
+  }
  }
  for(const name of ['/models/secret.glb','/models/../server.js','/models/weapons/data.json','/character-selection.js'])
   assert.equal((await fetch(url+name)).status,404);
