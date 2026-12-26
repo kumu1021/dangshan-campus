@@ -1,0 +1,27 @@
+# This workspace also contains old releases, renders and local build tools.
+# Only publish the deployable app and its tests. Add new runtime files here.
+/*
+!/.gitignore
+!/server.js
+!/character-selection.js
+!/index.html
+!/package.json
+!/package-lock.json
+!/models/
+/models/*
+!/models/nailong.glb
+!/models/thanos.glb
+!/models/weapons/
+/models/weapons/*
+!/models/weapons/weapon_rpg.glb
+!/test/
+/test/*
+!/test/rooms.test.js
+!/test/character-selection.test.js
+!/test/player-gear.test.js
+!/ws-loadbot.js
+
+node_modules/
+.env
+.env.*
+*.log
