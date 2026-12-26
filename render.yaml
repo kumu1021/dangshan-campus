@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: dangshan-campus
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    autoDeployTrigger: "off"

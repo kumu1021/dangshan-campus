@@ -7,6 +7,7 @@
 !/index.html
 !/package.json
 !/package-lock.json
+!/render.yaml
 !/models/
 /models/*
 !/models/nailong.glb
