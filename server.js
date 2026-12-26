@@ -29,6 +29,7 @@ function validPose(p) {
 }
 function createCampus(html=fs.readFileSync(path.join(__dirname,'index.html')), {now} = {}){
   const rooms=new Map();
+  const revision = process.env.RENDER_GIT_COMMIT;
   const server=http.createServer((req,res)=>{
     const url=req.url.split('?')[0];
     if(publicFiles.has(url)&&['GET','HEAD'].includes(req.method)){
@@ -42,6 +43,8 @@ function createCampus(html=fs.readFileSync(path.join(__dirname,'index.html')), {
     if((url!=='/'&&url!=='/index.html')||!['GET','HEAD'].includes(req.method)){
       res.writeHead(404);res.end();return;
     }
+    // 仅公开部署版本，便于核对 Render 是否已切换到最新提交。
+    if (revision && /^[a-f0-9]{40}$/i.test(revision)) res.setHeader('X-Campus-Revision', revision);
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':html.length,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
     res.end(req.method==='HEAD'?undefined:html);
   });
