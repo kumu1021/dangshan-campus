@@ -132,7 +132,8 @@ test('empty code and public share one unlocked room with complete late join stat
     assert.equal((await enter(c, 'create', 'PUBLIC')).ok, false);
     const late = await enter(b, 'join', 'pUbLic');
     assert.deepEqual(late.players[0], {id:firstJoin.id, playerId:firstJoin.playerId, name:'甲', nickname:'甲', pose,
-      position:{x:-23,y:4.2,z:25},rotation:{yaw:.3,pitch:-.1},characterId:second,weaponId:'weapon_none',ready:false});
+      position:{x:-23,y:4.2,z:25},rotation:{yaw:.3,pitch:-.1},characterId:second,weaponId:'weapon_none',ready:false,
+      isJumping:false,vy:0,crouching:false,micOn:false});
     assert.equal((await choose(b, request(second))).ok, true);
     const more = await enter(c, 'join', '  ');
     assert.equal(more.code, 'public');

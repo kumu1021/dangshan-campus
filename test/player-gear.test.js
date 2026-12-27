@@ -15,6 +15,84 @@ async function setup(t){
 const join=(socket,fields={})=>socket.timeout(2000).emitWithAck('room:enter',{action:'join',code:'public',...fields});
 const equip=(s,weaponId,extra={})=>s.timeout(2000).emitWithAck('select_weapon',{type:'select_weapon',weaponId,...extra});
 const avatar={nickname:'苦木',characterId:'char_thanos',weaponId:'weapon_rpg'};
+test('RPG requires membership, equipment, valid vectors and cooldown; only one room receives each shot',
+ {timeout:10000},async t=>{
+ const {connect}=await setup(t),[a,b,c]=await Promise.all([connect(),connect(),connect()]);
+ const msg={type:'fire_weapon',weaponId:'weapon_rpg',origin:[.4,1,184],direction:[0,0,-4]};
+ const fire=(extra={})=>a.timeout(2000).emitWithAck('fire_weapon',{...msg,...extra});
+ assert.equal((await fire()).ok,false);
+ const shooter=await join(a);
+ await join(b);await join(c,{action:'create',code:'NEAR'});
+ const sent=[],received=[],other=[];
+ a.on('weapon_fired',s=>sent.push(s));b.on('weapon_fired',s=>received.push(s));c.on('weapon_fired',s=>other.push(s));
+ assert.equal((await fire()).ok,false);
+ assert.equal((await equip(a,'weapon_rpg')).ok,true);
+ for(const extra of [{type:'wrong'},{weaponId:'weapon_none'},{playerId:'P-1002'},{origin:[1,2]},
+  {origin:[4,9,184]},{origin:[0,NaN,0]},{direction:[0,0,0]},{direction:['1',0,0]},{direction:[null,0,1]}])
+  assert.equal((await fire(extra)).ok,false);
+ const first=await fire();assert(first.ok);
+ assert.equal((await fire()).ok,false);
+ await equip(a,'weapon_none');await equip(a,'weapon_rpg');
+ assert.equal((await fire()).ok,false);
+ await new Promise(resolve=>setTimeout(resolve,1530));
+ const second=await fire();assert(second.ok);assert.notEqual(first.shotId,second.shotId);
+ await new Promise(resolve=>setTimeout(resolve,60));
+ assert.deepEqual(sent,[first,second].map(({shotId})=>({...msg,type:'weapon_fired',playerId:shooter.playerId,shotId,direction:[0,0,-1]})));
+ assert.deepEqual(received,sent);assert.deepEqual(other,[]);
+ await a.emitWithAck('room:leave');assert.equal((await fire()).ok,false);
+});
+test('nickname and movement share the same state order, reject invalid jumps and support late join', {timeout:10000},async t=>{
+ const {connect,app}=await setup(t);
+ const a=await connect(),b=await connect(),c=await connect();
+ const first=await join(a,{nickname:' 苦木 ',name:'访客'});
+ const joined=once(a,'player_joined');
+ const second=await join(b,{nickname:'测试2'});
+ assert.equal((await joined)[0].nickname,'测试2');
+ assert.deepEqual(second.players.map(p=>p.nickname),['苦木','测试2']);
+ const frame=once(b,'state');
+ a.emit('pose',[0,.6,185,0,0],{isJumping:true,vy:3,crouching:false,nickname:'冒名'});
+ const [buf,meta]=await frame;
+ assert.equal(buf.readUInt32LE(0),first.id);
+ assert.equal(meta.nickname[0],'苦木');
+ assert.equal(meta.isJumping[0],true);assert.equal(meta.vy[0],3);
+ a.emit('pose',[0,50,185,0,0],{isJumping:true,vy:3});
+ a.emit('pose',[0,2,185,0,0],{isJumping:true,vy:5});
+ a.emit('pose',[0,.7,185,0,0],{isJumping:true,vy:50});
+ a.emit('pose',[0,.7,185,0,0],{isJumping:true,vy:3,crouching:true});
+ await a.emitWithAck('room:ready',{ready:true});
+ assert.equal(app.stats().dropped,4);
+ const late=await join(c,{nickname:'   '});
+ assert.match(late.players[2].nickname,/^玩家\d+$/);
+ assert.equal(late.players[0].position.y,.6);assert.equal(late.players[0].isJumping,true);
+ const next=once(b,'state');
+ a.emit('pose',[0,0,185,0,0],{isJumping:false,vy:0,crouching:true});
+ const [,state]=await next;
+ assert.equal(state.crouching[0],true);assert.equal(state.isJumping[0],false);
+});
+test('voice signaling is audio only, server attributed, targeted and room scoped',{timeout:10000},async t=>{
+ const {connect,url}=await setup(t);
+ const script=await fetch(url+'/campus-voice.js');
+ assert.match(script.headers.get('content-type'),/javascript/);
+ const a=await connect(),b=await connect(),c=await connect();
+ const sender=await join(a),target=await join(b),outside=await join(c,{action:'create',code:'ELSE'});
+ const received=[],leaks=[];
+ b.on('voice:signal',m=>received.push(m));
+ c.on('voice:signal',m=>leaks.push(m));
+ const offer={type:'offer',to:target.id,sdp:'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'};
+ const active=once(b,'voice:active');
+ a.emit('voice:signal',{...offer,to:outside.id});
+ a.emit('voice:signal',{...offer,from:outside.id});
+ a.emit('voice:signal',{...offer,sdp:offer.sdp+'m=video 9 RTP/AVP 96\r\n'});
+ a.emit('voice:signal',{...offer,type:'audio'});
+ a.emit('voice:signal',offer);
+ a.emit('voice:active',true);
+ assert.deepEqual((await active)[0],{id:sender.id,active:true});
+ assert.deepEqual(received,[{from:sender.id,type:'offer',sdp:offer.sdp}]);
+ await a.emitWithAck('room:leave');
+ a.emit('voice:signal',offer);
+ await new Promise(resolve=>setTimeout(resolve,50));
+ assert.equal(received.length,1);assert.equal(leaks.length,0);
+});
 test('server-issued playerId, complete player_joined, shared choices, state update and player_left',
  {timeout:10000},async t=>{
  const {connect}=await setup(t),[a,b,c]=await Promise.all([connect(),connect(),connect()]);
@@ -29,7 +107,8 @@ test('server-issued playerId, complete player_joined, shared choices, state upda
  assert.equal(frame.length,24);assert.equal(frame.readUInt32LE(0),owner.id);
  const late=await join(c,{code:owner.code});
  assert.deepEqual(late.players[0],{id:owner.id,playerId:owner.playerId,name:'苦木',nickname:'苦木',
-   position:{x:3.25,y:4.5,z:-7},rotation:{yaw:.85,pitch:0},pose,ready:false,characterId:'char_thanos',weaponId:'weapon_rpg'});
+   position:{x:3.25,y:4.5,z:-7},rotation:{yaw:.85,pitch:0},pose,ready:false,characterId:'char_thanos',weaponId:'weapon_rpg',
+   isJumping:false,vy:0,crouching:false,micOn:false});
  const changed=once(b,'player_weapon_changed');
  assert.equal((await equip(a,'weapon_none')).ok,true);
  assert.deepEqual((await changed)[0],{type:'player_weapon_changed',playerId:owner.playerId,weaponId:'weapon_none'});

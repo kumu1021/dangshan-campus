@@ -102,8 +102,8 @@ function createCharacters(io, now = Date.now) {
     const {room, member, resumeToken} = socket.data;
     const s = sessions.get(resumeToken);
     if (interrupted && s) {
-      const {playerId,name,characterId,weaponId,ready} = member;
-      Object.assign(s, {playerId,name,characterId,weaponId,ready,expires: now() + resumeMs});
+      const {playerId,nickname,characterId,weaponId,ready} = member;
+      Object.assign(s, {playerId,nickname,characterId,weaponId,ready,expires: now() + resumeMs});
     } else sessions.delete(resumeToken);
     delete socket.data.resumeToken;
     if (room.game.hostId === member.id && room.players.size) {

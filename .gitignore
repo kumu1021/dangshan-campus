@@ -4,6 +4,7 @@
 !/.gitignore
 !/server.js
 !/character-selection.js
+!/campus-voice.js
 !/index.html
 !/package.json
 !/package-lock.json
@@ -20,6 +21,7 @@
 !/test/rooms.test.js
 !/test/character-selection.test.js
 !/test/player-gear.test.js
+!/test/campus-browser.cjs
 !/ws-loadbot.js
 
 node_modules/
