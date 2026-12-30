@@ -9,6 +9,15 @@
 !/package.json
 !/package-lock.json
 !/render.yaml
+!/public/
+/public/*
+!/public/models/
+/public/models/*
+!/public/models/campus-*.glb
+!/public/images/
+/public/images/*
+!/public/images/west.html
+!/public/images/west-*.webp
 !/models/
 /models/*
 !/models/nailong.glb

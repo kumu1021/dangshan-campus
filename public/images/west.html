@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a1b">
+<title>学生食堂西门 · 砀山中学旧校区影像</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a1b;color:#f5f4ee;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;min-height:100vh;min-height:100svh;display:grid;align-items:center}
+main{width:min(94vw,calc((100svh - 193px)*16/9),1700px);min-width:min(94vw,760px);margin:auto;padding:max(14px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom))}
+header,footer,.controls,.brand,a,nav{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+header{margin-bottom:14px}
+.brand{gap:13px;color:#b6c5c2;font-size:14px}
+.brand b{font-size:18px;color:#faf7ef;letter-spacing:.08em}
+.brand span{padding-left:13px;border-left:1px solid #61706e}
+a,button{cursor:pointer;color:inherit;font:inherit;text-decoration:none;min-height:46px;touch-action:manipulation}
+a{gap:8px;color:#bde7d6;font-size:14px}
+a:hover{color:white}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+figure{position:relative;margin:0;background:#1c292a;aspect-ratio:16/9;touch-action:pan-y pinch-zoom}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+figure a{position:absolute;right:12px;bottom:12px;padding:0 14px;border-radius:30px;background:#091514c9;color:white;font-size:13px}
+figure svg{width:17px}
+nav{gap:6px}
+button{background:none;border:none;padding:0;display:grid;place-items:center}
+nav button{flex:1;min-width:0}
+nav button::after{content:"";width:100%;height:3px;background:#465454;border-radius:2px}
+nav button[aria-current=true]::after{background:#a6dfc8}
+nav button:hover::after{background:white}
+footer{margin-top:-2px}
+h1{font-size:clamp(19px,2.1vw,26px);font-weight:600;letter-spacing:.055em;margin:0}
+p{color:#a5b7b6;font-size:14px;margin:5px 0 0;letter-spacing:.05em}
+.controls{gap:12px}
+.controls button{border:1px solid #637271;border-radius:50%;width:48px;height:48px}
+.controls button:hover{background:#284345}
+.controls button:active{background:#385b58}
+output{font-variant-numeric:tabular-nums;letter-spacing:.13em;margin-right:8px;color:#c9ddd7;white-space:nowrap}
+:focus-visible{outline:2px solid #f3cf85;outline-offset:2px}
+@media(max-width:650px){
+ main{width:100%;margin:0}
+ header,footer,nav{padding:0 16px}
+ .brand{gap:9px;font-size:12px}.brand b{font-size:16px}.brand span{padding-left:9px}
+ figure a{right:8px;bottom:8px;font-size:12px;min-height:44px}
+ footer{align-items:flex-start;flex-direction:column;gap:25px}
+ .controls{width:100%}output{margin-right:auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+ main{width:100%;min-width:0;padding:0}header{position:absolute;top:8px;left:max(12px,env(safe-area-inset-left));z-index:1}header a{padding:0 12px;background:#091514c9;border-radius:30px;color:#fff}.brand{display:none}
+ figure{margin:auto;width:min(100vw,177.78svh)}figure a{bottom:auto;top:8px}
+ footer{position:absolute;bottom:0;width:100%;padding:16px max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left));background:linear-gradient(transparent,#091514da);flex-direction:row;align-items:center}
+ .controls{width:auto}h1{font-size:16px}p,nav{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <div class="brand"><b>砀山中学</b><span>旧校区影像</span></div>
+  <a href="../../index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>校园漫游</a>
+ </header>
+ <figure>
+  <img id="picture" src="west-20.webp" alt="从广场看食堂西立面" width="3840" height="2160" draggable="false">
+  <a id="full" href="west-20.webp" target="_blank" rel="noopener">查看 4K 原图<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+ </figure>
+ <nav aria-label="选择画面"></nav>
+ <footer>
+  <div aria-live="polite"><h1>学生食堂西门</h1><p>从广场看食堂西立面</p></div>
+  <div class="controls">
+   <output aria-label="当前画面">01 / 09</output>
+   <button id="prev" aria-label="上一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <button id="next" aria-label="下一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </div>
+ </footer>
+</main>
+<script>
+const frames=[
+ [20,'从广场看食堂西立面'],[22,'弧形门廊下的三扇正门'],[34,'门廊两侧的楼梯入口'],
+ [35,'南侧楼梯间'],[36,'北侧楼梯间'],[39,'折返平台与大厅入口'],
+ [40,'从二楼俯看折返梯'],[44,'楼梯间与就餐区的隔墙'],[42,'从台阶回望门厅']
+];
+const el=s=>document.querySelector(s),nav=el('nav'),img=el('img'),count=frames.length;
+const pad=n=>String(n).padStart(2,'0');
+let index=0,start=null;
+function show(n){
+ index=(n+count)%count;
+ const [id,title]=frames[index],path='west-'+id+'.webp';
+ if(img.getAttribute('src')!==path)img.src=path;
+ img.alt=title;el('#full').href=path;
+ el('p').textContent=title+'　·　Blender 渲染';
+ el('output').textContent=pad(index+1)+' / '+pad(count);
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+}
+frames.forEach(([,title],i)=>{
+ const b=document.createElement('button');
+ b.title=title;b.setAttribute('aria-label',pad(i+1)+' '+title);
+ b.onclick=()=>show(i);nav.append(b);
+});
+function bindArrow(button,step){
+ button.onclick=()=>show(index+step);
+ // 横竖屏切换后浏览器可能省掉合成的 click。手指在按钮内松开时直接翻页。
+ button.addEventListener('touchend',e=>{
+  if(!e.cancelable||e.touches.length||e.changedTouches.length!==1)return;
+  const {clientX,clientY}=e.changedTouches[0];
+  if(!button.contains(document.elementFromPoint(clientX,clientY)))return;
+  e.preventDefault();show(index+step);
+ },{passive:false});
+}
+bindArrow(el('#prev'),-1);
+bindArrow(el('#next'),1);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowLeft')show(index-1);
+ if(e.key==='ArrowRight')show(index+1);
+});
+img.onpointerdown=e=>{
+ if(!e.isPrimary){start=null;return}
+ start=e;img.setPointerCapture(e.pointerId);
+};
+img.onpointercancel=()=>start=null;
+img.onpointerup=e=>{
+ if(!start||start.pointerId!==e.pointerId)return;
+ const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;start=null;
+ if(Math.abs(dx)>Math.max(42,Math.abs(dy)*1.6))show(index+(dx<0?1:-1));
+};
+show(0);
+</script>
+</body>
+</html>

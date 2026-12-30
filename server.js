@@ -9,8 +9,14 @@ const publicFiles = new Map([
   ['/campus-voice.js','campus-voice.js'],
   ['/models/nailong.glb','models/nailong.glb'],
   ['/models/thanos.glb','models/thanos.glb'],
-  ['/models/weapons/weapon_rpg.glb','models/weapons/weapon_rpg.glb']
+  ['/models/weapons/weapon_rpg.glb','models/weapons/weapon_rpg.glb'],
+  ['/public/models/campus-8e413741ea77.glb','public/models/campus-8e413741ea77.glb'],
+  ['/public/images/west.html','public/images/west.html']
 ]);
+for(const id of [20,22,34,35,36,39,40,42,44]){
+  const file='public/images/west-'+id+'.webp';
+  publicFiles.set('/'+file,file);
+}
 // 仅在入房和快照时展开，pose 的二进制通道仍用原来的数字 id。
 function snapshot(member){
   const [x,y,z,yaw,pitch]=member.pose;
@@ -96,8 +102,10 @@ function createCampus(html=fs.readFileSync(path.join(__dirname,'index.html')), {
     if(publicFiles.has(url)&&['GET','HEAD'].includes(req.method)){
       fs.readFile(path.join(__dirname,publicFiles.get(url)),(error,asset)=>{
         if(error){res.writeHead(404);res.end();return}
-        const script=url==='/campus-voice.js';
-        res.writeHead(200,{'Content-Type':script?'text/javascript; charset=utf-8':'model/gltf-binary','Content-Length':asset.length,'Cache-Control':script?'no-cache':'private, max-age=3600','X-Content-Type-Options':'nosniff'});
+        const type=url.endsWith('.js')?'text/javascript; charset=utf-8':
+          url.endsWith('.html')?'text/html; charset=utf-8':
+          url.endsWith('.webp')?'image/webp':'model/gltf-binary';
+        res.writeHead(200,{'Content-Type':type,'Content-Length':asset.length,'Cache-Control':type.startsWith('text/')?'no-cache':'private, max-age=3600','X-Content-Type-Options':'nosniff'});
         res.end(req.method==='HEAD'?undefined:asset);
       });
       return;
