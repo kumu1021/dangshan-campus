@@ -1135,33 +1135,37 @@ function roomAt(x,z){
  if(around(x,z).some(c=>c.kind==='GalleryDeck'&&x>=c.bounds[0]&&x<=c.bounds[3]&&z>=c.bounds[1]&&z<=c.bounds[4]))return hallA;
  return rooms.find(R=>{const [u,s]=R.local(x,z);return R.bays.some(([l,r,a,b])=>u>=l&&u<=r&&s>=a&&s<=b)});
 }
-// 教室按绝对东向排布。每翼六间，两扇门都在南墙上，一教通外廊，二教通内廊。
-const classroomDoors=[[.54,2.46],[6.54,8.46]];
+// 楼梯间两侧各三间大教室。两个 9 米开间共用一对南门，门位从教室左端起算。
+const classBay=9,classWidth=2*classBay,wingRooms=3,wingStart=7;
+const classroomDoors=[[.54,2.46],[classWidth-2.46,classWidth-.54]];
+const [[doorStart,doorEnd],[farStart,farEnd]]=classroomDoors;
+const classroomWalls=[[0,doorStart],[doorEnd,farStart],[farEnd,classWidth]];
+const classroomWindows=[[doorEnd+.72,classBay-.62],[classBay+.62,farStart-.72]];
 function teachingWing(R,k,level,cap,B,C){
  const first=R===hallA,port=first?.16:3.88,back=R.d-.16,mid=(port+back)/2;
  const height=cap-level,paint=0xf0ede5,skirt=first?0xd8dcda:0xe0ddd1,trim=0x82443b;
- for(let j=0;j<6;j++){
-  const start=7+j*9,wall=k*start,center=k*(start+4.5);
+ for(let j=0;j<wingRooms;j++){
+  const start=wingStart+j*classWidth,wall=k*start,center=k*(start+classBay);
   // 含中央楼梯间两边。实墙一直收进门墙和外墙里，没有串班通道。
   B(wall,mid,level+height/2,.18,back-port,height,paint,'Partition');
   B(wall,mid,level+.49,.203,back-port,.98,skirt);
   B(wall,mid,level+.087,.225,back-port,.174,trim);
   B(wall,mid,level+1,.211,back-port,.042,0xf8f7ea);
-  if(first&&j===5)B(k*61.065,mid,level+height/2,.27,back-port,height,paint,'ClassEnd');
+  if(first&&j===wingRooms-1)B(k*(start+classWidth+.065),mid,level+height/2,.27,back-port,height,paint,'ClassEnd');
   if(!first){
-   // 二教窗框贴内墙，走廊窗与教室后墙的窗饰不穿过隔墙。
-   for(const side of [-1,1]){
+   // 二教的外窗和走廊横梁仍按原来的 9 米开间排列。
+   for(const bay of [center-classBay/2,center+classBay/2])for(const side of [-1,1]){
     const s=side>0?R.d-.374:.374,span=side>0?5.89:6.53;
-    B(center,s,level+1.945,span,.069,2.096,0x91adb9);
-    panelFace('window',R.x+center,level+1.945,R.z-s+side*.048,span,2.096,side>0?0:PI);
-    B(center,s,level+.87,span+.12,.211,.074,0xe7e4d9);
-    B(center,s,level+.402,8.997,.056,.795,skirt);
-    B(center,s,level+.072,8.997,.094,.139,trim);
+    B(bay,s,level+1.945,span,.069,2.096,0x91adb9);
+    panelFace('window',R.x+bay,level+1.945,R.z-s+side*.048,span,2.096,side>0?0:PI);
+    B(bay,s,level+.87,span+.12,.211,.074,0xe7e4d9);
+    B(bay,s,level+.402,classBay-.003,.056,.795,skirt);
+    B(bay,s,level+.072,classBay-.003,.094,.139,trim);
    }
-   B(wall,2.02,cap-.125,.26,3.48,.25,paint);
-   const low=center-4.5,header=level+2.64;
+   for(const u of [wall,center])B(u,2.02,cap-.125,.26,3.48,.25,paint);
+   const low=center-classBay,header=level+2.64;
    const solid=(l,r,y,h,c,kind)=>B(low+(l+r)/2,port,(y+h)/2,r-l,.188,h-y,c,kind);
-   for(const [l,r] of [[0,.54],[2.46,6.54],[8.46,9]]){
+   for(const [l,r] of classroomWalls){
     solid(l,r,level,cap,paint,'ClassWall');
     B(low+(l+r)/2,port,level+.55,r-l,.22,1.1,skirt);
     B(low+(l+r)/2,port,level+.074,r-l,.239,.148,trim);
@@ -1178,10 +1182,10 @@ function teachingWing(R,k,level,cap,B,C){
     B(leaf-hand*.282,port-.211,level+1.04,.045,.06,.311,0xe4c291);
     panelFace('hallDoor',R.x+u,header+.263,R.z-port+.105,.75,.287);
    }
-   for(const side of [-1,1]){
-    B(center,port+side*.114,level+2.849,3.87,.047,.468,0x446369);
-    B(center,port+side*.145,level+2.85,3.75,.026,.39,0xaac3c3);
-    for(let i=-1;i<=1;i++)B(center+i*.94,port+side*.163,level+2.85,.043,.029,.396,0xeff3e6);
+   for(const u of [center-4.18,center,center+4.18])for(const side of [-1,1]){
+    B(u,port+side*.114,level+2.849,3.87,.047,.468,0x446369);
+    B(u,port+side*.145,level+2.85,3.75,.026,.39,0xaac3c3);
+    for(let i=-1;i<=1;i++)B(u+i*.94,port+side*.163,level+2.85,.043,.029,.396,0xeff3e6);
    }
   }
   furnishClassroom(R,center,mid,j,level,cap,B,C);
@@ -1189,14 +1193,15 @@ function teachingWing(R,k,level,cap,B,C){
 }
 function furnishClassroom(R,center,mid,j,level,cap,B,C){
  const first=R===hallA,root=part,roomX=R.x+center;
- const u=a=>center+4.5-a,slate=0x245346,gold=0xbe9b55,steel=0x6c787e;
+ // a 从东侧讲台向西递增。每间只生成一套前后黑板、讲桌和一教讲台。
+ const u=a=>center+classBay-a,slate=0x245346,gold=0xbe9b55,steel=0x6c787e;
  const piece=(a,s,h,w,d,t,color)=>B(u(a),s,level+h,w,d,t,color);
  const face=(key,a,h,w,t,angle=-PI/2,slot)=>panelFace(key,R.x+u(a),level+h,R.z-mid,w,t,angle,slot);
  const height=cap-level,step=first?.152:0;
  const variant=(j+(center>0?2:0)+(level>1?1:0)+(first?0:1))%4;
+ const edge=side=>!first&&side*center+classBay>=R.w/2?.218:0;
  for(const rear of [false,true]){
-  const edge=!first&&(rear?center< -56:center>56)?.218:0;
-  const a=rear?8.733-edge:.267+edge,dir=rear?-1:1,y=1.87+(rear?0:step);
+  const a=rear?classWidth-.267-edge(-1):.267+edge(1),dir=rear?-1:1,y=1.87+(rear?0:step);
   piece(a-.064*dir,mid,y,.124,6.15,1.74,gold);
   piece(a+.023*dir,mid,y,.056,6.02,1.62,slate);
   if(rear){
@@ -1209,8 +1214,8 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
   piece(a+.036*dir,mid,y-.858,.252,6.2,.063,gold);
   C('Board',u(a)-.167,u(a)+.167,mid-3.11,mid+3.11,level+y-.9,level+y+.898);
  }
- face('schoolClock',!first&&center>56?.412:.191,3.185,.566,.566);
- for(const off of [-3.31,3.31])piece(.29,mid+off,3.045,.25,.32,.54,0x596066);
+ face('schoolClock',.191+edge(1),3.185,.566,.566);
+ for(const off of [-3.31,3.31])piece(.29+edge(1),mid+off,3.045,.25,.32,.54,0x596066);
  if(first){
   B(u(.85),mid,level+step/2,1.53,7.19,step,0xb9aa8c,'TeachingStep');
   piece(1.587,mid,step-.018,.065,7.215,.036,0xeee5cc);
@@ -1219,19 +1224,20 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
  B(u(.71),lectern,level+step+.49,.66,1.45,.98,0x77644c,'Desk');
  piece(.71,lectern,step+1.017,.72,1.53,.074,0xad9066);
  const shades=[[0x79828f,0xabb2bb],[0x838c80,0xb4beb1],[0x72878b,0x9cb4bf],[0x787a8c,0xb6b4c3]][variant];
- for(const s of first?[.51,R.d-.51]:[R.d-.51]){
-  const a0=s<mid?4.5:4.56,span=s<mid?3.12:5.86;
+ function curtains(a0,s,span){
   piece(a0,s,3.2,span,.057,.054,steel);
   for(const side of [-1,1])for(let i=0;i<4+(side>0?variant:0);i++)
    piece(a0+side*(span*.5-i*.093),s,1.95,.118,i%2?.104:.15,2.447,shades[i%2]);
   if(s>mid)for(let i=0;i<4;i++)piece(a0,s,1.21+i*.44,span,.028,.03,steel);
  }
- for(const a of [1.74,4.55,7.39])for(const s of [mid-3.7,mid+3.7]){
+ if(first)for(const [l,r] of classroomWindows)curtains((l+r)/2,.51,r-l+.24);
+ for(const offset of [0,classBay])curtains(offset+classBay/2,R.d-.51,5.86);
+ for(const offset of [0,classBay])for(const a of [offset+1.74,offset+4.55,offset+7.39])for(const s of [mid-3.7,mid+3.7]){
   for(const off of [-.69,.69])piece(a,s+off,height-.21,.021,.021,.42,steel);
   piece(a,s,height-.411,.23,1.79,.081,0xc8ced0);
   for(const off of [-.066,.066])item('box',R.x+u(a+off),cap-.475,R.z-s,.058,.062,1.71,0xfffff8,0,0,0,'tube');
  }
- for(const a of [2.39,6.9]){
+ for(const a of [2.39,6.9,classBay+2.39,classBay+6.9]){
   const X=R.x+u(a),z=R.z-mid;
   piece(a,mid,height-.35,.042,.042,.68,steel);
   item('cyl',X,cap-.69,z,.155,.175,.155,0xc9cfcc);
@@ -1242,8 +1248,9 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
  }
  // 两层复用同组实例，按教室位置裁剪。椅背始终在课桌西侧。
  part=(first?'一教课桌 ':'二教课桌 ')+roomX;
- for(let row=0;row<5;row++)for(let col=0;col<3;col++){
-  const a=2.21+row*1.02,s=mid+(col-1)*(2.32+variant*.064);
+ // 10 排 × 6 座。原隔墙处留出横向通道，桌椅碰撞和模型使用相同坐标。
+ for(let row=0;row<10;row++)for(let col=0;col<3;col++){
+  const a=(row<5?2.72:classBay+1.4)+(row%5)*1.1,s=mid+(col-1)*(2.58+variant*.064);
   const X=u(a+.242);
   C('Table',X-.52,X+.52,s-.68,s+.68,level,level+.96);
   for(const side of [-1,1]){
@@ -1527,8 +1534,8 @@ function interior(R,addSolid=collider,addRamp=wedge){
     B(u,s-.416,level+2.41,.92,.02,.04,0xd4ba87);
    }
   }
-  // 走廊尽端窗及教室陈设，按用途布置。
-  if(!tiny){
+  // 教学楼山墙内侧安放前后黑板，不能在同一处再叠走廊装饰窗。
+  if(!tiny&&!school){
    const span=classic?22:w/2,depth=classic?4.6:d/2;
    for(let k of [-1,1]){
     const U=k*(span-.402);
@@ -2087,15 +2094,15 @@ function mainClassrooms(b,levels){
     item('box',X,lo,inside,W+.12,.085,.51,0xc6cdca);
     if(shade[1])item('box',X-W*.36,hi-.22,inside-side*.08,W*.265,.42,.04,shade[1],0,0,0,'flat');
    }
-   function portal(l,r,main=false){
-    const X=x+(l+r)/2,W=r-l,head=main&&j===0?hallA.lintel:y+2.66;
+   function portal(l,r,hand=0){
+    const X=x+(l+r)/2,W=r-l,head=!hand&&j===0?hallA.lintel:y+2.66;
     wall(l,r,head,cap,'DoorLintel');
     for(const k of [-1,1])item('box',X+k*(W/2+.04),(head+y)/2,inside,.086,head-y,.368,frame);
     item('box',X,head+.046,inside,W+.17,.092,.374,frame);
     if(j>=2)item('box',X,(head+y)/2,inside,W,head-y,.12,0x345368,0,0,0,'glass');
-    else if(!main){
+    else if(hand){
      // 固定扇收在墙侧，净开口内没有门板、门槛或碰撞体。
-     const hand=Math.sign(X-x)*((Math.abs(X-x)-7)%9<4.5?1:-1),px=X+hand*(W/2+.32);
+     const px=X+hand*(W/2+.32);
      item('box',px,y+1.3,inside-side*.24,.61,2.6,.068,0x436269);
      item('box',px,y+1.81,inside-side*.285,.49,1.28,.035,0x98bcc3);
      item('box',px-hand*.19,y+1.12,inside-side*.32,.04,.35,.05,white);
@@ -2104,16 +2111,16 @@ function mainClassrooms(b,levels){
     }
    }
    // 北面只开一楼中门，楼上中厅和每间教室均为有窗台的封闭窗墙。
-   if(side>0||j===0)portal(-hallA.door,hallA.door,true);
+   if(side>0||j===0)portal(-hallA.door,hallA.door);
    else windowBay(-hallA.door,hallA.door,shades[25]);
    for(const k of [-1,1]){
     const pair=(l,r)=>k<0?[-r,-l]:[l,r];
     wall(...pair(hallA.door,2.59),y,cap);
     windowBay(...pair(2.59,6.39),shades[0]);
-    wall(...pair(6.39,7),y,cap);
-    for(let m=0;m<6;m++){
-     const u=7+m*9;
-     if(side<0){
+    wall(...pair(6.39,wingStart),y,cap);
+    if(side<0){
+     for(let m=0;m<2*wingRooms;m++){
+      const u=wingStart+m*classBay;
       // 留出两座贴墙塔身的位置，避免玻璃穿入塔身。
       const left=m===2?26.5:u+.62,right=m===1?20.78:u+8.38;
       const mid=(left+right)/2,shade=1+m+(k>0?6:0);
@@ -2123,17 +2130,24 @@ function mainClassrooms(b,levels){
        wall(...pair(mid-.21,mid+.21),y,cap);
        windowBay(...pair(mid+.21,right),shades[shade+12]);
       }else windowBay(...pair(left,right),shades[shade]);
-      wall(...pair(right,m===5?w/2:u+9),y,cap);
-      continue;
+      wall(...pair(right,m===2*wingRooms-1?w/2:u+classBay),y,cap);
      }
-     const [[a,b],[c,e]]=classroomDoors;
-     wall(...pair(u,u+a),y,cap);
-     portal(...pair(u+a,u+b));
-     wall(...pair(u+b,u+3.18),y,cap);
-     windowBay(...pair(u+3.18,u+5.82),shades[1+m+(k>0?6:0)]);
-     wall(...pair(u+5.82,u+c),y,cap);
-     portal(...pair(u+c,u+e));
-     wall(...pair(u+e,m===5?w/2:u+9),y,cap);
+     continue;
+    }
+    // 南外廊仅开两端的门，原来的两扇中门改成带窗台和玻璃碰撞的连续窗墙。
+    for(let m=0;m<wingRooms;m++){
+     const u=wingStart+m*classWidth;
+     wall(...pair(u,u+doorStart),y,cap);
+     portal(...pair(u+doorStart,u+doorEnd),k);
+     let at=doorEnd;
+     for(const [i,[l,r]] of classroomWindows.entries()){
+      wall(...pair(u+at,u+l),y,cap);
+      windowBay(...pair(u+l,u+r),shades[1+2*m+i+(k>0?6:0)]);
+      at=r;
+     }
+     wall(...pair(u+at,u+farStart),y,cap);
+     portal(...pair(u+farStart,u+farEnd),-k);
+     wall(...pair(u+farEnd,m===wingRooms-1?w/2:u+classWidth),y,cap);
     }
    }
   }
