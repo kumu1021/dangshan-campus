@@ -845,54 +845,107 @@ const geometries={
  leaf:new THREE.IcosahedronGeometry(1,0),crown:new THREE.IcosahedronGeometry(1,1),
  stone:new THREE.DodecahedronGeometry(1),ball:new THREE.SphereGeometry(1,10,7)
 };
-// 已烘焙的场景外壳与固定陈设。所有通行判定仍共用下方以米为单位的布局。
-const campusModelURL='./public/models/campus-8e413741ea77.glb';
+// Blender 建筑库。路径与静态资源白名单一致，版本由 GLB 的 SHA-256 前缀确定。
+const campusModelURL='./public/models/campus-8e413741ea77.glb?v=b73412f4ade4';
 const GLTFLoader=campusLoader();
 const bakedParts=new Set();
 async function loadCampusAsset(){
  if(location.protocol==='file:')return null;
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
  try{
   const response=await fetch(campusModelURL,{signal:controller.signal});
   if(!response.ok)throw Error('HTTP '+response.status);
   const bytes=await response.arrayBuffer();
-  if(bytes.byteLength!==1133468)throw Error('模型文件长度不符');
+  if(bytes.byteLength!==7199572)throw Error('模型文件长度不符');
   const loader=new GLTFLoader().setMeshoptDecoder(campusDecoder());
-  const {scene:buildings}=await loader.parseAsync(bytes,'');
+  const {scene:buildings,parser}=await loader.parseAsync(bytes,'');
   const parts=new Set(),nodes=buildings.children.slice();
   for(const m of nodes){
    const {part,kind,primitive}=m.userData;
-   if(!m.isMesh||!part||!kind||!m.geometry.attributes.position||
+   if(!m.isMesh||!part||!kind||!m.material?.isMeshStandardMaterial||!m.geometry.attributes.position||
+      (m.material.aoMap?.channel===1&&!m.geometry.attributes.uv1)||
       (primitive==='box'&&(!m.isInstancedMesh||!m.instanceColor)))throw Error('模型构件不完整');
    parts.add(part);
   }
-  if(nodes.length!==64||!["卫星楼","行政楼","学生食堂","小卖部","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","小卖部货架","丁字楼","丁字楼 · 室内","学生食堂 · 室内"].every(k=>parts.has(k)))throw Error('模型版本不符');
-  return {nodes,parts};
+  if(nodes.length!==257||parts.size!==45||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格"].every(k=>parts.has(k)))throw Error('模型版本不符');
+  const probes=await Promise.all(buildings.userData.probes.map(i=>parser.getDependency('texture',i)));
+  for(const map of probes)map.colorSpace=THREE.SRGBColorSpace;
+  return {nodes,parts,probes};
  }catch(error){
   console.warn('建筑包不可用，改用同一版内置场景。',error);
   return null;
  }finally{clearTimeout(timer)}
 }
+// GLB 自带漫反射、法线和独立的静态遮蔽 UV。窗玻璃单独补随日照变化的天空反光。
+function buildingFinish(mat,kind,interior,probe){
+ for(const t of [mat.map,mat.aoMap,mat.normalMap]){
+  if(t)t.anisotropy=Math.min(lightDevice?2:4,renderer.capabilities.getMaxAnisotropy());
+ }
+ if(mat.transparent)mat.depthWrite=false;
+ if(lightDevice)mat.normalMap=null;
+ const glazing=!!probe;
+ if(!glazing&&!mat.aoMap&&!interior)return;
+ mat.customProgramCacheKey=()=>'campus-'+(glazing?'glass':'surface')+interior;
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.lateSky=skyUniforms.late;
+  shader.uniforms.skySun=skyUniforms.lightDir;
+  if(glazing)shader.uniforms.campusProbe={value:probe};
+  // 日光灯反弹光只作用在建筑内部的材质上，沿用双班教室的真实灯位。
+  const bounceLight=interior===2?`
+   vec3 P = cameraPosition - (vec4(vViewPosition,0.) * viewMatrix).xyz;
+   vec3 N = inverseTransformDirection(normal,viewMatrix);
+   bool firstHall = P.z > 39.;
+   float rowZ = abs(P.z - (firstHall ? 63. : 12.14));
+   float tubeY = firstHall ? (P.y < 4.3 ? 3.71 : 7.89) : (P.y < 4.05 ? 3.48 : 7.43);
+   float bayX = mod(P.x + (P.x < -7. ? 14. : 0.),9.);
+   float lampX = min(abs(bayX-1.61),min(abs(bayX-4.45),abs(bayX-7.26)));
+   vec3 delta = vec3(lampX, tubeY-P.y, max(0.,abs(rowZ-3.7)-.78));
+   float pool = .54 / (1.2 + 1.35*dot(delta,delta));
+   float windowLight = smoothstep(4.,8.9,rowZ) * (1.-.48*lateSky);
+   outgoingLight += diffuseColor.rgb * (vec3(.134,.151,.16) + .055*N.y + vec3(.12,.145,.17)*windowLight + pool);
+  `:interior===1?'outgoingLight += diffuseColor.rgb * vec3(.13,.135,.145);':'';
+  const reflected=glazing?`
+   vec3 sight = inverseTransformDirection(-vViewPosition, viewMatrix);
+   vec3 paneNormal = inverseTransformDirection(normal, viewMatrix);
+   vec3 bounce = reflect(sight, paneNormal);
+   float fresnel = pow(1.0 - clamp(abs(dot(paneNormal, sight)),0.0,1.0), 3.5);
+   float horizon = smoothstep(-0.16,0.18,bounce.y+0.04*sin(12.0*bounce.x));
+   vec3 skyCol = mix(vec3(.50,.68,.84), vec3(.92,.53,.31), lateSky);
+   vec2 reflectionUV = vec2(.5 + atan(bounce.x,-bounce.z)*.15915494,acos(clamp(bounce.y,-1.,1.))*.31830989);
+   vec3 nearby = texture2D(campusProbe,reflectionUV).rgb;
+   nearby *= mix(vec3(.9,1.,1.03),vec3(1.01,.68,.46),lateSky);
+   vec3 reflection = mix(vec3(.029,.054,.044), skyCol, horizon);
+   float shine = pow(max(0.,dot(bounce,skySun)),128.);
+   outgoingLight = outgoingLight*.77 + reflection*(.068+.12*fresnel) + nearby*(.265+.32*fresnel) + .27*shine;
+  `:'';
+  shader.fragmentShader='uniform float lateSky;\nuniform vec3 skySun;\nuniform sampler2D campusProbe;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',reflected+bounceLight+`
+   #ifdef USE_AOMAP
+    outgoingLight *= .56 + .44 * ambientOcclusion;
+   #endif
+   #include <opaque_fragment>
+  `);
+ };
+}
 function installCampusAsset(asset){
  if(!asset)return;
- const materials=new Map([['solid',matte],['glass',glass],['paint',paintBatch],['tube',new THREE.MeshBasicMaterial()],
-  ['glazing',new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:0x859a9c,shininess:34,emissive:0x0a1d20})],
-  ['window',new THREE.MeshPhongMaterial({color:0x91cfd4,opacity:.27,transparent:true,depthWrite:false,side:THREE.DoubleSide,shininess:62})]]);
- const replaced=new Set();
+ const finishes=new Map();
  for(const m of asset.nodes){
   const {kind,primitive,cast,receive}=m.userData;
-  const source=m.material;
-  if(!materials.has(kind)){
-   // 砖纹和立面图集已烘焙在 GLB 内，沿用本场景的漫反射光照。
-   const map=source.map;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-   materials.set(kind,new THREE.MeshLambertMaterial({map,color:source.color,side:source.side,alphaTest:source.alphaTest}));
+  const part=m.userData.part;
+  const interior=/^[一二]教课桌 |^第[一二]教学楼 · 室内$/.test(part)?2:part.endsWith(' · 室内')||part==='小卖部货架'?1:0;
+  // 两处广场和教室的 Cycles 全景仅由视线反射向量采样。
+  const slot=/^(glass|glazing|innerGlass|transom|pane)$/.test(kind)?
+   (kind==='innerGlass'?2:/宿舍|食堂|小卖部|北校门/.test(part)?1:0):-1;
+  const key=m.material.uuid+':'+interior+':'+slot;
+  if(!finishes.has(key)){
+   const mat=interior||slot>=0?m.material.clone():m.material;
+   buildingFinish(mat,kind,interior,asset.probes[slot]);finishes.set(key,mat);
   }
-  replaced.add(source);m.material=materials.get(kind);
+  m.material=finishes.get(key);
   if(farPrimitives.has(geometries[primitive]))farPrimitives.set(m.geometry,farPrimitives.get(geometries[primitive]));
   m.castShadow=cast;m.receiveShadow=receive;m.updateMatrix();m.matrixAutoUpdate=false;
   scene.add(m);registerLOD(m);
  }
- for(const material of replaced)material.dispose();
  canvas.dataset.campusModel=campusModelURL;
 }
 function campusDecoder(){
@@ -1725,6 +1778,7 @@ function packAtlas(){
  const tex=texture(atlas),uv=flag.geometry.attributes.uv;
  for(let i=0;i<uv.count;i++)uv.setXY(i,(30+450*uv.getX(i))/512,(448+300*uv.getY(i))/768);
  flag.material.map=tex;
+ if(bakedParts.has('街景窗格'))return;
  const g=geometries.box.clone(),repeat=new Float32Array(cityVolumes.length*2),material=new THREE.MeshLambertMaterial({map:tex});
  g.setAttribute('tileRepeat',new THREE.InstancedBufferAttribute(repeat,2));
  material.onBeforeCompile=s=>{
@@ -1773,8 +1827,10 @@ function buildBatches(){
  }
  batches.clear();
 }
-function mesh(g,m,x,y,z,cast=true,receive=true){
- const obj=new THREE.Mesh(g,m);obj.userData.part=part;obj.position.set(x,y,z);obj.castShadow=cast;obj.receiveShadow=receive;scene.add(obj);return obj;
+function mesh(g,m,x,y,z,cast=true,receive=true,letter=false){
+ const obj=new THREE.Mesh(g,m);obj.userData.part=part;obj.position.set(x,y,z);obj.castShadow=cast;obj.receiveShadow=receive;
+ if(letter||!bakedParts.has(part))scene.add(obj);
+ return obj;
 }
 
 // 旧校区局部校正。字形由楷体笔画轮廓挤出，文字不依赖字体或图片。
@@ -1815,7 +1871,7 @@ function sign(text,x,y,z,w,h,fg='#782c21',bg='',ry=0,font='',vertical=false){
  };
  // 仅刻字墙的几何开槽在构建时需要轮廓，其他字在靠近时再挤出。
  const eager=part==='沐春园';
- const m=mesh(eager?build():new THREE.BufferGeometry(),surface(fg),x,y,z);
+ const m=mesh(eager?build():new THREE.BufferGeometry(),surface(fg),x,y,z,true,true,true);
  if(!eager)m.buildLetters=build;
  m.rotation.y=ry;m.name='实心字 · '+text;m.userData.lettering=text;return m;
 }
@@ -2164,6 +2220,7 @@ function mainClassrooms(b,levels){
    }
   }
  }
+ if(bakedParts.has(part))return;
  const glassPane=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshLambertMaterial({
   map:texture(cv),transparent:true,depthWrite:false,side:THREE.DoubleSide
  }),panes.length);
@@ -3048,7 +3105,7 @@ function createDistrict(){
    box(s*9.16,.084,z,.26,.17,4.93,0xe2ded6)
   }
  }
- part='街景';
+ part='在建楼群';
  for(const [x,z,h] of [[-269,-104,67],[-269,-54,55],[185,-47,63],[-70,-244,56]]){
   box(x,h/2,z,24,h,16,0xb5b7b3,0,'city');
   for(let j=0;j<7;j++)box(x,h-3.3*j,z,25,.3,16.8,0x797e81,0,'city');
@@ -3664,6 +3721,7 @@ function createPlayground(){
    for(let j=-3;j<=3;j++)for(let k of [-1,1])box(px+j*.59,18+k*.36,pz-s*.27,.48,.57,.21,0xfff6da);
   }
  }
+ part='操场看台';
  const sx=x-outer-9.5;
  for(let i=0;i<10;i++){
   let xx=sx+5.1-i*1.09,y=.29+i*.46;
@@ -3682,7 +3740,7 @@ function createPlayground(){
  solidAt('PressBox',sx-1,z,5,28,7.1,4);
  solidAt('StandRoof',sx,z,13,40,10,9);
  for(const q of [-1,1])solidAt('FieldFence',x+outer+2,z+q*38,.12,68,2.32);
- courtPaint();
+ part='田径场';courtPaint();
  // 东边护网在中线处留出入口
  for(let s of [-1,1]){
   for(let i=0;i<18;i++)box(x+outer+2,1.15,z+s*(i+1)*4,.09,2.3,.09,0x325956);
@@ -4228,6 +4286,7 @@ function eastGarden(){
  tree(x,z,9,1);
  for(const s of [-1,1]){
   // 花架两端开放，柱脚和罩顶分别参与行走和镜头碰撞。
+  part='东区花架';
   const X=x+s*14.8,Z=z+s*19.8;
   for(const k of [-1,1]){
    for(const j of [-1,0,1]){
@@ -4240,6 +4299,7 @@ function eastGarden(){
   }
   for(let j=-8;j<=8;j++)box(X,3.36,Z+j*.54,4.98,.18,.15,0xa5734d);
   solidAt('TrellisRoof',X,Z,5,9.6,3.47,3.05);
+  part='东区花园';
   for(const k of [-1,1]){
    for(let j=0;j<5;j++)tree(x+k*20.3,z+s*(6.5+j*7.2),rand(5,8.1),j===2?1:0);
    for(const j of [14,27]){
@@ -4474,7 +4534,7 @@ function city(){
    box(x,-.083,z,161,.1,5.5,0x747d7d,0,'city');
   }
  }
- seed=3568903417;
+ part='校外住宅';seed=3568903417;
  for(let j=0;j<3;j++)for(let i=0;i<13;i++){
   const x=-425+i*61,z=-282+i*48;
   const tint=pick([0xefd6c6,0xe7f4fa,0xf1e8e1,0xeac0aa]);
@@ -4491,7 +4551,7 @@ function city(){
   }
   rnd();rnd();rnd(); // 与原城市远景的采样间隔相同
  }
- seed=3941879026;
+ part='街景';seed=3941879026;
  for(let i=0;i<55;i++){
   let x=rand(-220,105);const z=pick([-188,-201,190,207]);
   if(z===-188&&Math.abs(x-EAST.avenue)<9)x-=19;
