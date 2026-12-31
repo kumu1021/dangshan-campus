@@ -797,10 +797,10 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1280,48,22),new THREE.ShaderMa
  'float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}',
  'float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}',
  'void main(){vec3 r=normalize(d);float h=max(r.y,0.);float s=max(0.,dot(r,lightDir));',
- 'vec3 lo=mix(vec3(.84,.921,.966),vec3(1.,.793,.61),late);vec3 hi=mix(vec3(.18,.56,.86),vec3(.29,.53,.76),late);',
+  'vec3 lo=mix(vec3(.80,.843,.867),vec3(1.,.793,.61),late);vec3 hi=mix(vec3(.35,.52,.69),vec3(.29,.53,.76),late);',
  'vec3 col=mix(lo,hi,pow(smoothstep(-.025,.65,h),.61));',
  'if(h>.016){vec2 p=r.xz/(h+.03)*vec2(1.55,1.79)+4.;float f=0.;float amp=.5;for(int i=0;i<5;i++){f+=noise(p)*amp;p=mat2(1.65,1.26,-1.26,1.65)*p+12.8;amp*=.51;}',
- 'float cloud=smoothstep(.5,.795,f)*smoothstep(.02,.22,h);col=mix(col,mix(vec3(1.,.99,.98),vec3(1.,.85,.73),late),cloud*.91);}',
+  'float cloud=smoothstep(.51,.845,f)*smoothstep(.03,.26,h);col=mix(col,mix(vec3(1.,.99,.98),vec3(1.,.85,.73),late),cloud*mix(.44,.9,late));}',
  'col+=vec3(1.,.86,.56)*(.22*pow(s,9.)+.32*pow(s,110.)+.65*smoothstep(.9996,.99995,s));gl_FragColor=vec4(col,1.);}'
  ].join('\n')
 }));scene.add(sky);sky.renderOrder=-20;
@@ -815,11 +815,11 @@ function daylight(late){
  golden=late;skyUniforms.late.value=+late;
  const dir=vec(-1.13,late?.42:.87,late?-.26:.49).normalize();
  skyUniforms.lightDir.value.copy(dir);sun.position.copy(sun.target.position).addScaledVector(dir,430);
- sun.color.set(late?0xffb773:0xffe6c0);sun.intensity=late?3.08:2.8;
- hemi.color.set(late?0xc9d8ff:0xcce6ff);hemi.groundColor.set(late?0xf2bda3:0xe2d2c0);hemi.intensity=late?1.22:1.51;
+ sun.color.set(late?0xffb773:0xffeedb);sun.intensity=late?3.08:3.03;
+ hemi.color.set(late?0xc9d8ff:0xc8def4);hemi.groundColor.set(late?0xf2bda3:0xd4cabe);hemi.intensity=late?1.22:1.47;
  scene.fog.color.set(late?0xf1c3a2:0xcde3ef);
  adjustFog(cam.position.y);
- renderer.shadowMap.needsUpdate=true;canvas.style.filter=late?'saturate(1.12) contrast(1.04)':'saturate(1.11) contrast(1.085)';
+ renderer.shadowMap.needsUpdate=true;canvas.style.filter=late?'saturate(1.06) contrast(1.04)':'saturate(1.015) contrast(1.056)';
  $('light').innerHTML=ico(late?'sunset':'sun');
 }
 daylight(false);
@@ -846,7 +846,7 @@ const geometries={
  stone:new THREE.DodecahedronGeometry(1),ball:new THREE.SphereGeometry(1,10,7)
 };
 // Blender 建筑库。路径与静态资源白名单一致，版本由 GLB 的 SHA-256 前缀确定。
-const campusModelURL='./public/models/campus-8e413741ea77.glb?v=b73412f4ade4';
+const campusModelURL='./public/models/campus-8e413741ea77.glb?v=3382dc46d58e';
 const GLTFLoader=campusLoader();
 const bakedParts=new Set();
 async function loadCampusAsset(){
@@ -856,7 +856,7 @@ async function loadCampusAsset(){
   const response=await fetch(campusModelURL,{signal:controller.signal});
   if(!response.ok)throw Error('HTTP '+response.status);
   const bytes=await response.arrayBuffer();
-  if(bytes.byteLength!==7199572)throw Error('模型文件长度不符');
+  if(bytes.byteLength!==13856376)throw Error('模型文件长度不符');
   const loader=new GLTFLoader().setMeshoptDecoder(campusDecoder());
   const {scene:buildings,parser}=await loader.parseAsync(bytes,'');
   const parts=new Set(),nodes=buildings.children.slice();
@@ -867,12 +867,12 @@ async function loadCampusAsset(){
       (primitive==='box'&&(!m.isInstancedMesh||!m.instanceColor)))throw Error('模型构件不完整');
    parts.add(part);
   }
-  if(nodes.length!==257||parts.size!==45||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格"].every(k=>parts.has(k)))throw Error('模型版本不符');
+  if(nodes.length!==381||parts.size!==64||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","校园座椅","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
   const probes=await Promise.all(buildings.userData.probes.map(i=>parser.getDependency('texture',i)));
   for(const map of probes)map.colorSpace=THREE.SRGBColorSpace;
   return {nodes,parts,probes};
  }catch(error){
-  console.warn('建筑包不可用，改用同一版内置场景。',error);
+  console.warn('校园模型加载失败，启用内置备用场景。',error);
   return null;
  }finally{clearTimeout(timer)}
 }
@@ -883,13 +883,15 @@ function buildingFinish(mat,kind,interior,probe){
  }
  if(mat.transparent)mat.depthWrite=false;
  if(lightDevice)mat.normalMap=null;
- const glazing=!!probe;
- if(!glazing&&!mat.aoMap&&!interior)return;
- mat.customProgramCacheKey=()=>'campus-'+(glazing?'glass':'surface')+interior;
+ const brookWater=kind==='ripples',glazing=!!probe&&!brookWater;
+ const ground=['grounds','sports','courts','bitumen'].includes(kind);
+ const leaves=['foliage','willow','sprigs','blossom'].includes(kind);
+ if(!probe&&!mat.aoMap&&!interior&&!ground&&!leaves)return;
+ mat.customProgramCacheKey=()=>'campus-'+(brookWater?'water':glazing?'glass':ground?'ground':leaves?'leaf':'surface')+interior;
  mat.onBeforeCompile=shader=>{
   shader.uniforms.lateSky=skyUniforms.late;
   shader.uniforms.skySun=skyUniforms.lightDir;
-  if(glazing)shader.uniforms.campusProbe={value:probe};
+  if(probe)shader.uniforms.campusProbe={value:probe};
   // 日光灯反弹光只作用在建筑内部的材质上，沿用双班教室的真实灯位。
   const bounceLight=interior===2?`
    vec3 P = cameraPosition - (vec4(vViewPosition,0.) * viewMatrix).xyz;
@@ -904,7 +906,37 @@ function buildingFinish(mat,kind,interior,probe){
    float windowLight = smoothstep(4.,8.9,rowZ) * (1.-.48*lateSky);
    outgoingLight += diffuseColor.rgb * (vec3(.134,.151,.16) + .055*N.y + vec3(.12,.145,.17)*windowLight + pool);
   `:interior===1?'outgoingLight += diffuseColor.rgb * vec3(.13,.135,.145);':'';
-  const reflected=glazing?`
+  const reflected=brookWater?`
+   vec3 ray = inverseTransformDirection(-vViewPosition,viewMatrix);
+   vec3 worldP = cameraPosition - (vec4(vViewPosition,0.) * viewMatrix).xyz;
+   vec2 q=worldP.xz;
+   vec2 waves=vec2(sin(dot(q,vec2(2.2,7.45))+.7*sin(1.3*q.x))+.51*sin(dot(q,vec2(4.3,13.79))),
+     cos(dot(q,vec2(-1.33,5.21))+.4*sin(q.y))+.38*cos(dot(q,vec2(-5.21,23.4))));
+   vec3 waterNormal=normalize(vec3(.018*waves.x,1.,.032*waves.y));
+   vec3 reflectionRay=reflect(ray,waterNormal);
+   float spec=.09+.63*pow(1.-clamp(abs(dot(waterNormal,ray)),0.,1.),3.2);
+   vec2 envUv=vec2(.5+atan(reflectionRay.x,-reflectionRay.z)*.15915494,acos(clamp(reflectionRay.y,-1.,1.))*.31830989);
+   vec3 bank=texture2D(campusProbe,envUv).rgb*mix(vec3(.77,.94,.87),vec3(1.08,.72,.45),lateSky);
+   outgoingLight=mix(outgoingLight*vec3(.63,.68,.58),bank,spec)+vec3(1.,.89,.72)*.42*pow(max(0.,dot(reflectionRay,skySun)),210.);
+  `:ground?`
+   vec3 pt=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+   float crisp=(1.-smoothstep(9.,53.,length(vViewPosition)));
+   vec2 noiseCell=pt.xz*vec2(31.6,42.5);
+   vec3 seed3=fract(vec3(floor(noiseCell).xyx)*vec3(.1031,.103,.0973));
+   seed3+=dot(seed3,seed3.yzx+33.33);
+   float grit=fract((seed3.x+seed3.y)*seed3.z)-.5;
+   float grass=smoothstep(.015,.11,diffuseColor.g-max(diffuseColor.b,diffuseColor.r));
+   float grainFade=1.-smoothstep(.48,1.8,max(fwidth(noiseCell.x),fwidth(noiseCell.y)));
+   outgoingLight*=1.+grit*grainFade*crisp*mix(.126,.43,grass);
+   vec2 plaza=pt.xz-vec2(0.,104.);
+   float radius=length(plaza);
+   float edge=min(abs(radius-5.64),abs(radius-10.17)-.78+max(.0,2.28-abs(plaza.x)));
+   outgoingLight*=mix(.59,1.,smoothstep(0.,.82,edge));
+  `:leaves?`
+   vec3 leafN=inverseTransformDirection(normal,viewMatrix);
+   float backLight=max(0.,dot(leafN,-skySun))*.18;
+   outgoingLight+=diffuseColor.rgb*(backLight*vec3(1.,.92,.46)+vec3(.034,.048,.026));
+  `:glazing?`
    vec3 sight = inverseTransformDirection(-vViewPosition, viewMatrix);
    vec3 paneNormal = inverseTransformDirection(normal, viewMatrix);
    vec3 bounce = reflect(sight, paneNormal);
@@ -933,17 +965,21 @@ function installCampusAsset(asset){
   const {kind,primitive,cast,receive}=m.userData;
   const part=m.userData.part;
   const interior=/^[一二]教课桌 |^第[一二]教学楼 · 室内$/.test(part)?2:part.endsWith(' · 室内')||part==='小卖部货架'?1:0;
-  // 两处广场和教室的 Cycles 全景仅由视线反射向量采样。
-  const slot=/^(glass|glazing|innerGlass|transom|pane)$/.test(kind)?
+  // 由随视线变化的反射向量采样对应位置的 Cycles 光照探针。
+  const slot=kind==='ripples'?3:/^(glass|glazing|innerGlass|transom|pane)$/.test(kind)?
    (kind==='innerGlass'?2:/宿舍|食堂|小卖部|北校门/.test(part)?1:0):-1;
   const key=m.material.uuid+':'+interior+':'+slot;
   if(!finishes.has(key)){
    const mat=interior||slot>=0?m.material.clone():m.material;
    buildingFinish(mat,kind,interior,asset.probes[slot]);finishes.set(key,mat);
   }
-  m.material=finishes.get(key);
+  m.material=finishes.get(key);m.updateMatrix();m.matrixAutoUpdate=false;
+  if(kind==='letters'&&!interior){
+   m.geometry.computeBoundingSphere();
+   farLabels.push({m,center:m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrix),max:secondary.test(part)?105:160});
+  }
   if(farPrimitives.has(geometries[primitive]))farPrimitives.set(m.geometry,farPrimitives.get(geometries[primitive]));
-  m.castShadow=cast;m.receiveShadow=receive;m.updateMatrix();m.matrixAutoUpdate=false;
+  m.castShadow=cast;m.receiveShadow=receive;
   scene.add(m);registerLOD(m);
  }
  canvas.dataset.campusModel=campusModelURL;
@@ -1662,6 +1698,64 @@ function beam(a,b,r,c,type='cyl'){
 }
 // 渲染层。原始站点、碰撞、尺寸和场景坐标不在 LOD 中修改。
 const depthGroups=[],indoorSets=[],deskSets=[],letters=[],farLabels=[],cityVolumes=[];
+// 树干、树冠和远景轮廓共用落点。可见课桌也只提交视锥内的实例，保留未改写的原始变换。
+const siteInstances=[],viewHull=new THREE.Frustum(),viewProj=new THREE.Matrix4(),instanceBall=new THREE.Sphere();
+function registerSiteInstances(m){
+ const key=m.userData.primitive;
+ if(!m.isInstancedMesh||!key||!/^bot|^room/.test(key))return false;
+ const classroom=key.startsWith('room');
+ const far=key.endsWith('Distant'),tips=key.endsWith('Tips'),small=key.startsWith('botShrub');
+ const detail=lightDevice?.66:1;
+ const swap=(small?56:91)*detail;
+ const min=far?swap:0;
+ const max=classroom?40:tips?(small?18:32)*detail:key.startsWith('botRose')?54*detail:
+  key.startsWith('botSeat')?123*detail:key.startsWith('botLamp')?245*detail:far?Infinity:swap;
+ // 保留总包围盒，以免手机将初次看不到的整批树木永久剔除。
+ m.computeBoundingSphere();m.computeBoundingBox();
+ m.geometry.computeBoundingSphere();
+ const matrices=m.instanceMatrix.array.slice(),colors=m.instanceColor?.array.slice(),total=m.count;
+ const spheres=new Float32Array(total*4),mat=new THREE.Matrix4();
+ for(let i=0;i<total;i++){
+  instanceBall.copy(m.geometry.boundingSphere).applyMatrix4(mat.fromArray(matrices,i*16));
+  instanceBall.center.toArray(spheres,4*i);spheres[4*i+3]=instanceBall.radius+.15;
+ }
+ const indices=new Int32Array(total);for(let i=0;i<total;i++)indices[i]=i;
+ const part=m.userData.part;
+ const room=classroom?{x:Number(part.split(' ')[1]),z:part[0]==='一'?MAIN.z:BUILDINGS.second.z}:null;
+ siteInstances.push({m,total,min,max,matrices,colors,indices,spheres,room});
+ return true;
+}
+function prepareSiteInstances(p,lens){
+ if(!siteInstances.length)return;
+ const shadow=renderer.shadowMap.needsUpdate;
+ const factor=clamp(lens,.8,1.65);
+ viewHull.setFromProjectionMatrix(viewProj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ for(const {m,total,min,max,matrices,colors,indices,spheres,room} of siteInstances){
+  if(room&&(p.y>=14||Math.abs(p.x-room.x)>=23||Math.abs(p.z-room.z)>=34)){m.visible=false;continue}
+  let count=0,changed=false;
+  const a=(min*factor)**2,b=(max*factor)**2;
+  for(let i=0;i<total;i++){
+   const k=i*16,dx=matrices[k+12]-p.x,dy=matrices[k+13]-p.y,dz=matrices[k+14]-p.z;
+   const d=dx*dx+dy*dy+dz*dz;
+   if(d<a||d>=b)continue;
+   if(!shadow||!m.castShadow){
+    instanceBall.center.fromArray(spheres,i*4);instanceBall.radius=spheres[i*4+3];
+    if(!viewHull.intersectsSphere(instanceBall))continue;
+   }
+   if(indices[count]!==i){
+    indices[count]=i;changed=true;
+    m.instanceMatrix.array.set(matrices.subarray(k,k+16),count*16);
+    if(colors)m.instanceColor.array.set(colors.subarray(i*3,i*3+3),count*3);
+   }
+   count++;
+  }
+  if(changed){
+   m.instanceMatrix.needsUpdate=true;
+   if(colors)m.instanceColor.needsUpdate=true;
+  }
+  m.count=count;m.visible=count>0;
+ }
+}
 const farPrimitives=new Map([
  [geometries.cyl,new THREE.CylinderGeometry(1,1,1,6)],
  [geometries.trunk,new THREE.CylinderGeometry(.74,1,1,4)],
@@ -1699,6 +1793,7 @@ function joinParts(list){
 }
 function registerLOD(m,tag){
  const p=m.userData.part||'';
+ if(registerSiteInstances(m))return;
  if(/^[一二]教课桌 /.test(p)){deskSets.push({m,x:Number(p.split(' ')[1]),z:p[0]==='一'?MAIN.z:BUILDINGS.second.z});return}
  if(p.endsWith(' · 室内')){
   const room=rooms.find(r=>p===r.name+' · 室内');indoorSets.push({m,room});return;
@@ -1795,6 +1890,7 @@ function packAtlas(){
 function prepareView(){
  for(const {m,x,z} of deskSets)m.visible=cam.position.y<14&&Math.abs(cam.position.x-x)<23&&Math.abs(cam.position.z-z)<34;
  const p=cam.position,lens=clamp(.49/Math.tan(cam.fov*PI/360),.58,3);
+ prepareSiteInstances(p,lens);
  for(const o of indoorSets){
   const r=o.room,[u,s]=r.local(p.x,p.z);
   const maxU=r.bays[0][1];
@@ -1829,7 +1925,7 @@ function buildBatches(){
 }
 function mesh(g,m,x,y,z,cast=true,receive=true,letter=false){
  const obj=new THREE.Mesh(g,m);obj.userData.part=part;obj.position.set(x,y,z);obj.castShadow=cast;obj.receiveShadow=receive;
- if(letter||!bakedParts.has(part))scene.add(obj);
+ if(!bakedParts.has(part))scene.add(obj);
  return obj;
 }
 
@@ -2307,7 +2403,17 @@ function createTeachingBuilding2(b){
 function createAxis(){
  part='中轴花园';
  const x=0,z=104;
- // 中轴雕塑保留石台，标注外的盆栽与花坛不生成。
+ // 保留原雕塑平台及其中心坐标。两道弧形花池的南北开口对齐中轴通道。
+ if(bakedParts.has(part)){
+  const ri=9.38,ro=10.96,gap=.24,n=48;
+  for(const s of [-1,1])for(let j=0;j<n;j++){
+   const a=gap+(PI-2*gap)*j/n,b=gap+(PI-2*gap)*(j+1)/n;
+   const X=[ri*Math.sin(a),ro*Math.sin(a),ri*Math.sin(b),ro*Math.sin(b)];
+   const Z=[ri*Math.cos(a),ro*Math.cos(a),ri*Math.cos(b),ro*Math.cos(b)];
+   solidAt('AxisBorder',s*(Math.min(...X)+Math.max(...X))*.5,z+(Math.min(...Z)+Math.max(...Z))*.5,
+    Math.max(...X)-Math.min(...X),Math.max(...Z)-Math.min(...Z),1.16);
+  }
+ }
  cylinder(x,.24,z,5.64,.46,0x736e69);cylinder(x,.51,z,5.3,.19,0xc6b9a5);
  for(let i=0;i<32;i++){
   const a=i*TWO/32;
@@ -2359,7 +2465,7 @@ function courtPaint(){
   }
   courts.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,.078,z));
  }
- courts.computeBoundingSphere();scene.add(courts);
+ if(!bakedParts.has('篮球场')){courts.computeBoundingSphere();scene.add(courts)}
 }
 
 // 照片校正 2 · 街区与水岸
@@ -2892,6 +2998,7 @@ function createObservatory(){
 }
 
 function willow(x,z,h){
+ const saved=part;part='沿渠垂柳';
  const r=h*.34;
  cylinder(x,h*.31,z,.21,h*.62,0x614e3e);solidAt('Willow',x,z,.42,.42,h*.62);
  stain(x,z,r*1.6,r*1.38,.41);
@@ -2901,6 +3008,7 @@ function willow(x,z,h){
   item('leaf',x+dx*.59,h*.76,z+dz*.59,r*.61,h*.19,r*.59,i%2?0x7b9944:0x669242,a);
   for(const s of [-1,1])item('leaf',x+dx+s*.35,h*.69-l*.73,z+dz,l*.144,l,.43,i%3?0x688736:0x8aa644,a,.04,.072*s);
  }
+ part=saved;
 }
 function createPondBridge(){
  const {z,centers,west,halfRun,halfWidth,halfWater}=brook;
@@ -4063,6 +4171,8 @@ function building(b){
 const greens=[0x52813d,0x69a346,0x93ae44,0x3a7545,0x6d944a,0x488250,0x86a73f,0x658e3d];
 const fall=[0xe3ad45,0xd78c37,0xac5033,0xe3b549,0xc55d32];
 function tree(x,z,height=8,type=0){
+ // 保持颜色和枝条的随机序列，碰撞、树影与 Blender 种植点共用一份坐标。
+ const saved=part;part='校园乔木';
  const h=height,r=h*(type===2?.21:.36);
  const color=pick(type===1?fall:type===2?[0x436d46,0x537c43,0x50794d]:greens);
  const tone=f=>new THREE.Color(color).multiplyScalar(f);
@@ -4071,7 +4181,7 @@ function tree(x,z,height=8,type=0){
  item('trunk',x,h*.265,z,h*.022,h*.53,h*.022,0x645240);
  if(type===2){
   for(let j=0;j<3;j++)item('cone',x,h*(.45+j*.159),z,r*(1-.18*j),h*(.47-j*.042),r*(1-.18*j),tone(.83+j*.19),j);
-  return;
+  part=saved;return;
  }
  item('crown',x,h*.69,z,r*.9,h*.337,r*.86,tone(1.08),rand(0,3),.24);
  const n=4;
@@ -4080,8 +4190,10 @@ function tree(x,z,height=8,type=0){
   if(j<2)beam([x,h*.29,z],[cx,cy,cz],.082,0x69503c,'trunk');
   item('leaf',cx,cy,cz,hr,hr*rand(.85,1.24),hr*.91,tone(rand(.66,1.35)),a,rand(-.3,.3),rand(-.3,.3));
  }
+ part=saved;
 }
 function hedge(x,z,w,d,h=.69,flowers=false){
+ const saved=part;part='花灌木与绿篱';
  const n=Math.ceil(Math.max(w,d)/1.21);
  solidAt('GardenHedge',x,z,w,d,h*1.23);
  box(x,h*.47,z,w,h*.78,d,0x567b38);
@@ -4090,6 +4202,7 @@ function hedge(x,z,w,d,h=.69,flowers=false){
   item('stone',px,h*.72,pz,Math.min(w*.56,.94),h*rand(.38,.62),Math.min(d*.55,.94),pick([0x588534,0x799b38,0x668e43]),rand(-.13,.13));
   if(flowers)for(let a=0;a<4;a++)item('leaf',px+rand(-.46,.46),h*1.16,pz+rand(-.42,.42),.19,.18,.19,pick([0xf9b248,0xf6826b,0xd94432,0xffebcd]));
  }
+ part=saved;
 }
 function lamp(x,z,dir=1){
  const c=0x3c5055;
@@ -4155,10 +4268,17 @@ function plantedAreas(){
 }
 function garden(){
  for(const s of [-1,1]){
+  part='南门庭园';
   for(let i=0;i<9;i+=2){
    const z=90+i*7.25;
-   lamp(s*7.8,z+2.2,-s);bench(s*8.6,z+4.5,s);
+   lamp(s*7.8,z+2.2,-s);bench(s*(i===2?12.4:8.6),z+4.5,s);
   }
+  // 仅在原有两片南门草坪补树，中间横路保持畅通。
+  const prior=seed;
+  for(const [X,Z,H] of [[13.6,93.6,7.3],[15.1,102.3,8.45],[13.65,113.6,7.7],[14.45,127.6,8.2],[14.15,141.2,7.1]]){
+   tree(s*X,Z,H);
+  }
+  seed=prior;part='校园绿化';
   for(const i of [0,3,6])lamp(s*(23+i*5.7),87,1);
   for(let j=0;j<16;j++)lamp(-81+s*5.84,-156+j*21,s);
   for(const x of [-62,-37,-12,13,38]){
@@ -4254,7 +4374,7 @@ function eastCourts(){
    }
   }
  }
- panels.computeBoundingSphere();scene.add(panels);
+ if(!bakedParts.has('东区篮球场')){panels.computeBoundingSphere();scene.add(panels)}
 }
 function eastGarden(){
  const {x,z}=EAST.garden;
@@ -4277,12 +4397,14 @@ function eastGarden(){
  gc.restore();
  cylinder(x,.23,z,3.45,.46,0xada89a);cylinder(x,.49,z,3.56,.13,0xefe6d4);
  cylinder(x,.58,z,3.23,.11,0x629044);
+ part='花灌木与绿篱';
  for(let i=0;i<32;i++){
   const a=i*TWO/32,X=x+2.86*Math.cos(a),Z=z+2.86*Math.sin(a);
   item('crown',X,.8,Z,.55,.34,.55,i%4<2?0xf3ac5a:0xe56668);
   if(i%4===0)solidAt('FlowerBorder',X,Z,1.5,1.5,1);
  }
  solidAt('FlowerBed',x,z,4.5,4.5,1);
+ part='东区花园';
  tree(x,z,9,1);
  for(const s of [-1,1]){
   // 花架两端开放，柱脚和罩顶分别参与行走和镜头碰撞。
@@ -4310,11 +4432,13 @@ function eastGarden(){
    const bx=x+k*9.76,bz=z+s*4.4;
    bench(bx,bz,-k);solidAt('GardenSeat',bx,bz,1,2.8,1.12);
    lamp(x+k*11.6,z+s*3.8,-k);
+   part='花灌木与绿篱';
   for(let j=0;j<6;j++){
    const X=x+k*(5+j*1.56),Z=z+s*(37.8-j*.58);
    item('crown',X,.56,Z,1,.67,.97,j%2?0x619148:0x8da848);
    solidAt('GardenShrubs',X,Z,1.6,1.56,1.1);
   }
+   part='东区花园';
   }
  }
 }
@@ -4467,7 +4591,7 @@ function xitingTables(){
   solidAt('PingPongTable',x,z,length,width,height);
   solidAt('PingPongNet',x,z,.04,span+.04,.927,height);
  }
- nets.computeBoundingSphere();scene.add(nets);
+ if(!bakedParts.has('西廷馆 · 乒乓球台')){nets.computeBoundingSphere();scene.add(nets)}
 }
 function eastDistrict(){
  // 在街区生成完后覆写新增地面，隔离随机数，避免改变既有建筑配色。
@@ -4561,7 +4685,7 @@ function city(){
   for(let s of [-1,1])for(let t of [-1,1])item('cyl',x+s*1.28,.32,z+t*.86,.34,.28,.34,0x273137,0,PI/2);
  }
 }
-$('status').textContent='正在载入校园建筑';
+$('status').textContent='正在载入校园模型';
 const campusAsset=await loadCampusAsset();
 if(campusAsset)for(const tag of campusAsset.parts)bakedParts.add(tag);
 for(const b of [BUILDINGS.west,BUILDINGS.lab])b.plan=courtyardPlan(b);
@@ -4586,8 +4710,16 @@ part='西廷馆';
 cutting={top:xiting.top,cuts:xiting.cuts.map(([l,n,y,r,f,h])=>[121+n-76,76+121-r,y,121+f-76,76+121-l,h])};
 turned(121,76,-PI/2,createXitingHall);cutting=null;buildInteriors();
 part='溪岸';createPondBridge();
-part='桥母版';bridgeMaster();
-createAxis();createDistrict();eastDistrict();flushFaces();part='总图';groundMesh();buildBatches();placeBridges();packAtlas();optimizeScene();installCampusAsset(campusAsset);
+if(!campusAsset){part='桥母版';bridgeMaster()}
+createAxis();createDistrict();eastDistrict();
+if(campusAsset){
+ // 保留以米为单位的走路、桥面、楼梯及相机碰撞。只把 Blender 导出的静态模型挂进场景。
+ batches.clear();faceSets.clear();materialBank.clear();ink.clear();carving.clear();
+ groundCanvas.width=groundCanvas.height=1;
+ installCampusAsset(campusAsset);
+}else{
+ flushFaces();part='总图';groundMesh();buildBatches();placeBridges();packAtlas();optimizeScene();
+}
 
 // 11 · 导览地标。walk 为步行落点与朝向，focus 为全景下的观察位置。
 const sites=[];
