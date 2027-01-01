@@ -846,7 +846,7 @@ const geometries={
  stone:new THREE.DodecahedronGeometry(1),ball:new THREE.SphereGeometry(1,10,7)
 };
 // Blender 建筑库。路径与静态资源白名单一致，版本由 GLB 的 SHA-256 前缀确定。
-const campusModelURL='./public/models/campus-8e413741ea77.glb?v=3382dc46d58e';
+const campusModelURL='./public/models/campus-8e413741ea77.glb?v=39822e6732ba';
 const GLTFLoader=campusLoader();
 const bakedParts=new Set();
 async function loadCampusAsset(){
@@ -856,7 +856,7 @@ async function loadCampusAsset(){
   const response=await fetch(campusModelURL,{signal:controller.signal});
   if(!response.ok)throw Error('HTTP '+response.status);
   const bytes=await response.arrayBuffer();
-  if(bytes.byteLength!==13856376)throw Error('模型文件长度不符');
+  if(bytes.byteLength!==13839040)throw Error('模型文件长度不符');
   const loader=new GLTFLoader().setMeshoptDecoder(campusDecoder());
   const {scene:buildings,parser}=await loader.parseAsync(bytes,'');
   const parts=new Set(),nodes=buildings.children.slice();
@@ -867,7 +867,7 @@ async function loadCampusAsset(){
       (primitive==='box'&&(!m.isInstancedMesh||!m.instanceColor)))throw Error('模型构件不完整');
    parts.add(part);
   }
-  if(nodes.length!==381||parts.size!==64||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","校园座椅","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
+  if(nodes.length!==377||parts.size!==63||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
   const probes=await Promise.all(buildings.userData.probes.map(i=>parser.getDependency('texture',i)));
   for(const map of probes)map.colorSpace=THREE.SRGBColorSpace;
   return {nodes,parts,probes};
@@ -4210,12 +4210,6 @@ function lamp(x,z,dir=1){
  beam([x,5.41,z],[x+dir*.94,5.89,z],.063,c);box(x+dir*1.1,5.84,z,.87,.16,.36,c);box(x+dir*1.1,5.72,z,.78,.09,.28,0xfff2cc);
  block(x,z,.17,.17);
 }
-function bench(x,z,dir){
- for(let s of [-1,1])box(x,.3,z+s*1.12,.55,.59,.12,0x474e4e);
- stain(x,z,.83,1.87,.55);
- for(let i=0;i<4;i++)box(x+.19*i-.3,.61,z,.17,.1,2.75,0x9d5b35);
- for(let i=0;i<3;i++)box(x+dir*.37,.79+i*.14,z,.081,.12,2.75,0xa86b41);
-}
 // 只在标注范围放置树丛。球场东边的两座小花园由 eastGarden 独立生成。
 function plantedAreas(){
  const {x,z}=PARK;
@@ -4271,7 +4265,8 @@ function garden(){
   part='南门庭园';
   for(let i=0;i<9;i+=2){
    const z=90+i*7.25;
-   lamp(s*7.8,z+2.2,-s);bench(s*(i===2?12.4:8.6),z+4.5,s);
+   // 中间一对灯柱在外花池之外，保持环形步道可连续通行。
+   lamp(s*(i===2?12.4:7.8),z+2.2,-s);
   }
   // 仅在原有两片南门草坪补树，中间横路保持畅通。
   const prior=seed;
@@ -4366,7 +4361,6 @@ function eastCourts(){
    for(let i=-5;i<=5;i++)cylinder(X,1.64,Z+i*4.1,.069,3.28,green);
    for(const i of [-1,1]){
     const p=Z+i*10;
-    bench(X+k*1.64,p,-k);solidAt('CourtBench',X+k*1.64,p,1,2.8,1.1);
     cylinder(X,4.3,p,.11,8.6,green);
     box(X,8.46,p,.21,.68,1.92,0x35535b);
     for(const t of [-1,1])box(X-k*.12,8.46,p+t*.46,.06,.55,.81,0xfff3c9);
@@ -4429,8 +4423,6 @@ function eastGarden(){
     tree(u,v,rand(5.1,7.2),j===14?0:2);
     hedge(u,v+s*2.2,6.5,1.34,.63,true);
    }
-   const bx=x+k*9.76,bz=z+s*4.4;
-   bench(bx,bz,-k);solidAt('GardenSeat',bx,bz,1,2.8,1.12);
    lamp(x+k*11.6,z+s*3.8,-k);
    part='花灌木与绿篱';
   for(let j=0;j<6;j++){
@@ -4454,10 +4446,6 @@ function equipmentYard(){
  pave((front+122)/2,b.z,front-122+1,54,1.7,'#d3cfc0');
  pave(b.x,b.z,b.w,b.d,2.4,'#b2b7b4');
  pave(t.x,t.z,26,33,1.5,'#d5d1c4');
- for(const x of [103,117]){
-  const z=136.5;
-  bench(x,z,1);solidAt('YardBench',x,z,1,2.8,1.14);
- }
  for(const z of [139.6,172.4])lamp(97.2,z,1);
 }
 function createWarehouse(){
