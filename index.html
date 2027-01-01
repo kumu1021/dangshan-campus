@@ -846,7 +846,7 @@ const geometries={
  stone:new THREE.DodecahedronGeometry(1),ball:new THREE.SphereGeometry(1,10,7)
 };
 // Blender 建筑库。路径与静态资源白名单一致，版本由 GLB 的 SHA-256 前缀确定。
-const campusModelURL='./public/models/campus-8e413741ea77.glb?v=39822e6732ba';
+const campusModelURL='./public/models/campus-8e413741ea77.glb?v=b8c40b46faa6';
 const GLTFLoader=campusLoader();
 const bakedParts=new Set();
 async function loadCampusAsset(){
@@ -856,7 +856,7 @@ async function loadCampusAsset(){
   const response=await fetch(campusModelURL,{signal:controller.signal});
   if(!response.ok)throw Error('HTTP '+response.status);
   const bytes=await response.arrayBuffer();
-  if(bytes.byteLength!==13839040)throw Error('模型文件长度不符');
+  if(bytes.byteLength!==14424500)throw Error('模型文件长度不符');
   const loader=new GLTFLoader().setMeshoptDecoder(campusDecoder());
   const {scene:buildings,parser}=await loader.parseAsync(bytes,'');
   const parts=new Set(),nodes=buildings.children.slice();
@@ -867,7 +867,7 @@ async function loadCampusAsset(){
       (primitive==='box'&&(!m.isInstancedMesh||!m.instanceColor)))throw Error('模型构件不完整');
    parts.add(part);
   }
-  if(nodes.length!==377||parts.size!==63||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
+  if(nodes.length!==381||parts.size!==64||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","东区凉亭","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
   const probes=await Promise.all(buildings.userData.probes.map(i=>parser.getDependency('texture',i)));
   for(const map of probes)map.colorSpace=THREE.SRGBColorSpace;
   return {nodes,parts,probes};
@@ -4370,6 +4370,54 @@ function eastCourts(){
  }
  if(!bakedParts.has('东区篮球场')){panels.computeBoundingSphere();scene.add(panels)}
 }
+// 西廷馆北侧双环花园。台面四侧都能直接走上去，梁和瓦顶仅在各自的高度挡镜头。
+function eastGardenPavilion(x,z){
+ part='东区凉亭';
+ const offline=!bakedParts.has(part),jade=0x236461,rust=0x92382a;
+ solidAt('GardenPavilionFloor',x,z,6.32,6.32,.16);
+ if(offline){
+  box(x,.08,z,6.32,.16,6.32,0xdacfb7);
+  box(x,3.62,z,5.14,.16,5.14,0x713728);
+  box(x,5.27,z,2.98,.72,2.98,jade);
+ }
+ for(const s of [-1,1]){
+  for(const t of [-1,1]){
+   const X=x+2.2*s,Z=z+2.2*t;
+   solidAt('GardenPavilionPost',X,Z,.62,.62,3.56,.16);
+   if(offline){
+    box(X,.275,Z,.62,.23,.62,0x99978b);
+    cylinder(X,1.82,Z,.207,2.92,0xf2ecdb);
+    cylinder(X,.48,Z,.285,.2,0xbcb6a4);
+    box(X,3.07,Z,.65,.22,.65,rust);
+   }
+  }
+  for(const alongX of [true,false]){
+   const X=x+(alongX?0:s*2.2),Z=z+(alongX?s*2.2:0),w=alongX?4.98:.48,d=alongX?.48:4.98;
+   solidAt('GardenPavilionBeam',X,Z,w,d,3.56,3.03);
+   if(offline){
+    box(X,3.29,Z,w,.52,d,jade);
+    box(X,3.23,Z,w+.045,.054,d+.045,gilt);
+   }
+  }
+ }
+ for(const [w,lo,hi] of [[5.14,3.54,3.76],[8.2,3.76,4.52],[6.20,4.52,5.14],
+                          [5.40,5.14,6.14],[3.30,6.14,6.94],[1.52,6.94,7.47],[.40,7.47,8.08]]){
+  solidAt('GardenPavilionRoof',x,z,w,w,hi,lo);
+ }
+ if(offline){
+  // 仅在离线模型不可用时显示简化重檐，碰撞与正式模型相同。
+  for(const [r,end,y,rise,lift] of [[4.10,1.45,3.94,1.16,.72],[2.70,.06,5.57,1.85,.54]]){
+   for(let k=0;k<4;k++){
+    const rows=Array.from({length:17},(_,i)=>Array.from({length:6},(_,j)=>{
+     const u=i/8-1,v=j/5,q=mix(r,end,v)*(k<2?1:-1);
+     return [x+(k%2?-u:1)*q,y+rise*v**1.65+lift*u**4*(1-v),z+(k%2?1:u)*q];
+    }));
+    skin(rows,0xc75124);line(rows[0],.087,0xf4ac54);line(rows.map(row=>row[0]),.092,rust);
+   }
+  }
+  cylinder(x,7.7,z,.119,.7,gilt);item('ball',x,7.79,z,.185,.18,.185,gilt);
+ }
+}
 function eastGarden(){
  const {x,z}=EAST.garden;
  const path='#e3d5ba',trim='#f4ecda';
@@ -4389,17 +4437,23 @@ function eastGarden(){
  rect(x,z,49,5.6,trim);rect(x,z,49,5,path);
  for(const [r,c] of [[10.5,trim],[10.1,path],[8.9,'#bc927b'],[8.6,trim],[8.3,path]])circle(x,z,r,c);
  gc.restore();
- cylinder(x,.23,z,3.45,.46,0xada89a);cylinder(x,.49,z,3.56,.13,0xefe6d4);
- cylinder(x,.58,z,3.23,.11,0x629044);
- part='花灌木与绿篱';
- for(let i=0;i<32;i++){
-  const a=i*TWO/32,X=x+2.86*Math.cos(a),Z=z+2.86*Math.sin(a);
-  item('crown',X,.8,Z,.55,.34,.55,i%4<2?0xf3ac5a:0xe56668);
-  if(i%4===0)solidAt('FlowerBorder',X,Z,1.5,1.5,1);
+ eastGardenPavilion(x,z);
+ // 原环坛的花丛分到亭台四角，东西主路和南北环路保持畅通。
+ for(const s of [-1,1])for(const t of [-1,1]){
+  const cx=x+s*4.22,cz=z+t*4.22;
+  part='东区花园';
+  box(cx,.14,cz,1.86,.28,1.86,0xaaa694);
+  box(cx,.315,cz,1.94,.09,1.94,0xe7dfcb);
+  box(cx,.36,cz,1.71,.04,1.71,0x696143);
+  solidAt('FlowerBorder',cx,cz,1.94,1.94,.98);
+  part='花灌木与绿篱';
+  for(let i=0;i<8;i++){
+   const a=i*TWO/8,X=cx+.584*Math.cos(a),Z=cz+.584*Math.sin(a);
+   item('crown',X,.63,Z,.40,.31,.40,i%4<2?0xf3ac5a:0xe56668);
+  }
  }
- solidAt('FlowerBed',x,z,4.5,4.5,1);
  part='东区花园';
- tree(x,z,9,1);
+ tree(x+16.2,z-6.9,9,1);
  for(const s of [-1,1]){
   // 花架两端开放，柱脚和罩顶分别参与行走和镜头碰撞。
   part='东区花架';
