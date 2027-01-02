@@ -846,8 +846,8 @@ const geometries={
  stone:new THREE.DodecahedronGeometry(1),ball:new THREE.SphereGeometry(1,10,7)
 };
 // Blender 建筑库。路径与静态资源白名单一致，版本由 GLB 的 SHA-256 前缀确定。
-const campusModelURL='./public/models/campus-8e413741ea77.glb?v=b8c40b46faa6';
-const campusModelBytes=14424500;
+const campusModelURL='./public/models/campus-8e413741ea77.glb?v=93a717916ad9';
+const campusModelBytes=15225836;
 const GLTFLoader=campusLoader();
 const bakedParts=new Set();
 // 只要校园文件仍在接收，就给慢速连接留出时间。按包的已知长度分配，避免手机上拼接两份模型。
@@ -903,7 +903,7 @@ async function loadCampusAsset(){
       (primitive==='box'&&(!m.isInstancedMesh||!m.instanceColor)))throw Error('模型构件不完整');
    parts.add(part);
   }
-  if(nodes.length!==381||parts.size!==64||!["第一教学楼","小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","第一教学楼 · 室内","第二教学楼 · 室内","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","东区凉亭","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
+  if(nodes.length!==418||parts.size!==76||!["小卖部","学生食堂","学生食堂 · 室内","南校门","第二教学楼","卫星楼","行政楼","学生宿舍","宿舍二号楼","宿舍三号楼","宿舍四号楼","宿舍五号楼","宿舍六号楼","丁字楼","西廷馆","天文馆","运动文化墙与公共卫生间","分类投放点","器材仓库","操场看台","北校门","沐春园","校外住宅","丁字楼 · 室内","西廷馆 · 室内","南门值班室 · 室内","小卖部货架","在建楼群","东区花架","街景窗格","第一教学楼","第一教学楼 · 室内","一教陈设 -23","一教陈设 -41","一教陈设 -59","一教陈设 9","一教陈设 27","一教陈设 45","第二教学楼 · 室内","二教陈设 -23","二教陈设 -41","二教陈设 -59","二教陈设 9","二教陈设 27","二教陈设 45","南门庭园","校园乔木","沿渠垂柳","花灌木与绿篱","中轴花园","校园路灯","东区凉亭","田径场","篮球场","溪岸","东区篮球场","西廷馆 · 乒乓球台","校园绿化","广场","总图","食堂展翅雕塑","街景","东区花园","三桥","一教课桌 -23","一教课桌 -41","一教课桌 -59","一教课桌 9","一教课桌 27","一教课桌 45","二教课桌 -23","二教课桌 -41","二教课桌 -59","二教课桌 9","二教课桌 27","二教课桌 45"].every(k=>parts.has(k)))throw Error('模型版本不符');
   const probes=await Promise.all(buildings.userData.probes.map(i=>parser.getDependency('texture',i)));
   for(const map of probes)map.colorSpace=THREE.SRGBColorSpace;
   return {nodes,parts,probes};
@@ -939,9 +939,9 @@ function buildingFinish(mat,kind,interior,probe){
    float bayX = mod(P.x + (P.x < -7. ? 14. : 0.),9.);
    float lampX = min(abs(bayX-1.61),min(abs(bayX-4.45),abs(bayX-7.26)));
    vec3 delta = vec3(lampX, tubeY-P.y, max(0.,abs(rowZ-3.7)-.78));
-   float pool = .54 / (1.2 + 1.35*dot(delta,delta));
+   float pool = mix(.54,.94,lateSky) / (1.2 + 1.35*dot(delta,delta));
    float windowLight = smoothstep(4.,8.9,rowZ) * (1.-.48*lateSky);
-   outgoingLight += diffuseColor.rgb * (vec3(.134,.151,.16) + .055*N.y + vec3(.12,.145,.17)*windowLight + pool);
+   outgoingLight += diffuseColor.rgb * (vec3(.134,.151,.16) + .055*N.y + vec3(.12,.145,.17)*windowLight + pool + vec3(.045,.062,.085)*lateSky);
   `:interior===1?'outgoingLight += diffuseColor.rgb * vec3(.13,.135,.145);':'';
   const reflected=brookWater?`
    vec3 ray = inverseTransformDirection(-vViewPosition,viewMatrix);
@@ -1001,7 +1001,7 @@ function installCampusAsset(asset){
  for(const m of asset.nodes){
   const {kind,primitive,cast,receive}=m.userData;
   const part=m.userData.part;
-  const interior=/^[一二]教课桌 |^第[一二]教学楼 · 室内$/.test(part)?2:part.endsWith(' · 室内')||part==='小卖部货架'?1:0;
+  const interior=/^[一二]教(?:课桌|陈设) |^第[一二]教学楼 · 室内$/.test(part)?2:part.endsWith(' · 室内')||part==='小卖部货架'?1:0;
   // 由随视线变化的反射向量采样对应位置的 Cycles 光照探针。
   const slot=kind==='ripples'?3:/^(glass|glazing|innerGlass|transom|pane)$/.test(kind)?
    (kind==='innerGlass'?2:/宿舍|食堂|小卖部|北校门/.test(part)?1:0):-1;
@@ -1266,7 +1266,18 @@ const classBay=9,classWidth=2*classBay,wingRooms=3,wingStart=7;
 const classroomDoors=[[.54,2.46],[classWidth-2.46,classWidth-.54]];
 const [[doorStart,doorEnd],[farStart,farEnd]]=classroomDoors;
 const classroomWalls=[[0,doorStart],[doorEnd,farStart],[farEnd,classWidth]];
-const classroomWindows=[[doorEnd+.72,classBay-.62],[classBay+.62,farStart-.72]];
+// 一教每个 18 米大教室的南北墙各开三组双轨推拉窗，按从中央门厅向两翼的距离量取。
+// 北面的两座塔占用局部 21.03 至 26.17 米，调整相邻教室的首末窗位，绝不穿过塔身。
+function mainWindowBays(j,north){
+ const left=north?(j===1?1.58:1.06):doorEnd+.98;
+ const right=north?(j===0?13.70:classWidth-1.06):farStart-.98;
+ const width=north?3.12:2.96,pitch=(right-left-width)/2;
+ return [0,1,2].map(i=>[left+i*pitch,left+i*pitch+width]);
+}
+function roomWindowBays(j,center,north){
+ const bays=mainWindowBays(j,north);
+ return center<0?bays:bays.reverse().map(([l,r])=>[classWidth-r,classWidth-l]);
+}
 function teachingWing(R,k,level,cap,B,C){
  const first=R===hallA,port=first?.16:3.88,back=R.d-.16,mid=(port+back)/2;
  const height=cap-level,paint=0xf0ede5,skirt=first?0xd8dcda:0xe0ddd1,trim=0x82443b;
@@ -1317,6 +1328,22 @@ function teachingWing(R,k,level,cap,B,C){
   furnishClassroom(R,center,mid,j,level,cap,B,C);
  }
 }
+// a 从东侧黑板向西，s 从南侧走廊向北。三条纵向过道贯穿七排，第三排后留横道。
+const classSeats=[1,3,3,1],seatPitch=.694,deskWidth=.678;
+const stoolOffset=.519,stoolSize=.36,stoolHeight=.452;
+function* classroomBanks(R,mid){
+ const span=R.d-.16-(R===hallA?.16:3.88),margin=2.12;
+ const widths=classSeats.map(n=>deskWidth+(n-1)*seatPitch);
+ const aisle=(span-2*margin-widths.reduce((a,b)=>a+b,0))/(classSeats.length-1);
+ for(let row=0;row<7;row++){
+  const a=3.15+row*1.86+(row>=3?.84:0);
+  let s=mid-span/2+margin;
+  for(const [col,width] of widths.entries()){
+   yield {row,col,a,s,width,count:classSeats[col]};
+   s+=width+aisle;
+  }
+ }
+}
 function furnishClassroom(R,center,mid,j,level,cap,B,C){
  const first=R===hallA,root=part,roomX=R.x+center;
  // a 从东侧讲台向西递增。每间只生成一套前后黑板、讲桌和一教讲台。
@@ -1324,6 +1351,11 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
  const piece=(a,s,h,w,d,t,color)=>B(u(a),s,level+h,w,d,t,color);
  const face=(key,a,h,w,t,angle=-PI/2,slot)=>panelFace(key,R.x+u(a),level+h,R.z-mid,w,t,angle,slot);
  const height=cap-level,step=first?.152:0;
+ const number=(level===R.upper?6:0)+(center>0?3+j:2-j),roomId=(first?0:12)+number;
+ const decor=(first?'一教陈设 ':'二教陈设 ')+roomX;
+ // 仅在本班消费种子，切换加载顺序、联机人数或时段都不改变陈设。
+ let state=Math.imul(roomId+1,0x9e3779b1)>>>0;
+ const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const variant=(j+(center>0?2:0)+(level>1?1:0)+(first?0:1))%4;
  const edge=side=>!first&&side*center+classBay>=R.w/2?.218:0;
  for(const rear of [false,true]){
@@ -1332,7 +1364,8 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
   piece(a+.023*dir,mid,y,.056,6.02,1.62,slate);
   if(rear){
    const [l,b,r,t]=photoSlots.get('classNews'),v=(t-b)/4;
-   face('classNews',a-.063,y,6,1.6,PI/2,[l,t-(variant+1)*v,r,t-variant*v]);
+   piece(a+.058,mid,3.114,.218,3.67,.47,0x876543);
+   face('classNews',a-.063,3.114,3.60,.415,PI/2,[l,t-(variant+1)*v,r,t-variant*v]);
   }else{
    face('classSlate',a+.064,y,6,1.6);
    piece(a+.081,mid,y,.055,.044,1.68,gold);
@@ -1340,7 +1373,7 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
   piece(a+.036*dir,mid,y-.858,.252,6.2,.063,gold);
   C('Board',u(a)-.167,u(a)+.167,mid-3.11,mid+3.11,level+y-.9,level+y+.898);
  }
- face('schoolClock',.191+edge(1),3.185,.566,.566);
+ panelFace('schoolClock',R.x+u(.246+edge(1)),level+3.02,R.z-mid+4,.566,.566,-PI/2);
  for(const off of [-3.31,3.31])piece(.29+edge(1),mid+off,3.045,.25,.32,.54,0x596066);
  if(first){
   B(u(.85),mid,level+step/2,1.53,7.19,step,0xb9aa8c,'TeachingStep');
@@ -1352,12 +1385,17 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
  const shades=[[0x79828f,0xabb2bb],[0x838c80,0xb4beb1],[0x72878b,0x9cb4bf],[0x787a8c,0xb6b4c3]][variant];
  function curtains(a0,s,span){
   piece(a0,s,3.2,span,.057,.054,steel);
-  for(const side of [-1,1])for(let i=0;i<4+(side>0?variant:0);i++)
-   piece(a0+side*(span*.5-i*.093),s,1.95,.118,i%2?.104:.15,2.447,shades[i%2]);
-  if(s>mid)for(let i=0;i<4;i++)piece(a0,s,1.21+i*.44,span,.028,.03,steel);
+  for(const side of [-1,1]){
+   const folds=first?3+((roomId+Math.floor(a0)+side+(s>mid?1:0))%4===0?6:0):4+(side>0?variant:0);
+   for(let i=0;i<folds;i++)
+    piece(a0+side*(span*.5-i*.093),s,1.95,.118,i%2?.104:.15,2.447,shades[i%2]);
+  }
+  if(!first&&s>mid)for(let i=0;i<4;i++)piece(a0,s,1.21+i*.44,span,.028,.03,steel);
  }
- if(first)for(const [l,r] of classroomWindows)curtains((l+r)/2,.51,r-l+.24);
- for(const offset of [0,classBay])curtains(offset+classBay/2,R.d-.51,5.86);
+ const bays=first?[roomWindowBays(j,center,false),roomWindowBays(j,center,true)]:null;
+ if(bays){
+  for(const [i,windows] of bays.entries())for(const [l,r] of windows)curtains((l+r)/2,i?R.d-.51:.51,r-l+.146);
+ }else for(const offset of [0,classBay])curtains(offset+classBay/2,R.d-.51,5.86);
  for(const offset of [0,classBay])for(const a of [offset+1.74,offset+4.55,offset+7.39])for(const s of [mid-3.7,mid+3.7]){
   for(const off of [-.69,.69])piece(a,s+off,height-.21,.021,.021,.42,steel);
   piece(a,s,height-.411,.23,1.79,.081,0xc8ced0);
@@ -1372,25 +1410,30 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
    item('box',X+Math.cos(angle)*.427,cap-.68,z-Math.sin(angle)*.427,.677,.035,.132,0xdce2df,angle,.1);
   }
  }
- // 两层复用同组实例，按教室位置裁剪。椅背始终在课桌西侧。
- part=(first?'一教课桌 ':'二教课桌 ')+roomX;
- // 10 排 × 6 座。原隔墙处留出横向通道，桌椅碰撞和模型使用相同坐标。
- for(let row=0;row<10;row++)for(let col=0;col<3;col++){
-  const a=(row<5?2.72:classBay+1.4)+(row%5)*1.1,s=mid+(col-1)*(2.58+variant*.064);
-  const X=u(a+.242);
-  C('Table',X-.52,X+.52,s-.68,s+.68,level,level+.96);
-  for(const side of [-1,1]){
-   const v=s+side*.347,seed=(variant*3+j*17+row*19+col*7+side+2+(level>1?3:0))%13;
+ part=decor;
+ decorateClassroom({R,mid,level,edge,step,height,lectern,u,piece,B,C,roomId,rand,bays});
+ // 两层复用同组实例。每组碰撞只覆盖实际占地，过道和门口没有跨组包围盒。
+ const desks=(first?'一教课桌 ':'二教课桌 ')+roomX;
+ for(const {a,s,width,count,col} of classroomBanks(R,mid)){
+  const X=u(a),inset=(deskWidth-stoolSize)/2;
+  C('Table',X-.245,X+.245,s,s+width,level,level+.96);
+  // 凳子比桌面低且窄，按组保留落地碰撞，凳面以上留空。
+  C('Stool',X-stoolOffset-stoolSize/2,X-stoolOffset+stoolSize/2,s+inset,s+width-inset,level,level+stoolHeight);
+  if(bakedParts.has(desks)&&bakedParts.has(decor))continue;
+  for(let seat=0;seat<count;seat++){
+   part=desks;
+   const v=s+deskWidth/2+seat*seatPitch,seed=Math.floor(rand()*13);
    piece(a,v,.77,.49,.678,.084,0x2769a8);
    piece(a,v,.82,.46,.643,.032,0xddc688);
    piece(a,v,.584,.43,.616,.077,0xacb0a9);
    for(const q of [-1,1]){
     piece(a,v+q*.258,.36,.082,.052,.72,steel);
     piece(a,v+q*.258,.033,.447,.052,.063,steel);
-    piece(a+.51,v+q*.179,.217,.08,.047,.43,steel);
+    for(const k of [-1,1])piece(a+stoolOffset+k*.143,v+q*.143,.205,.033,.033,.41,steel);
+    piece(a+stoolOffset,v+q*.143,.174,.286,.024,.025,steel);
    }
-   piece(a+.51,v,.44,.357,.416,.06,0xc3a26b);
-   piece(a+.69,v,.65,.052,.399,.432,0x9c835e);
+   piece(a+stoolOffset,v,.174,.024,.286,.025,steel);
+   piece(a+stoolOffset,v,stoolHeight-.021,stoolSize,stoolSize,.042,0xc3a26b);
    if(seed%4!==1){
     const h=.038*(1+seed%5);
     piece(a-.105,v-.121,.837+h/2,.21,.29,h,0xe5dfca);
@@ -1399,9 +1442,202 @@ function furnishClassroom(R,center,mid,j,level,cap,B,C){
    }
    item('box',R.x+u(a+.11),level+.849,R.z-v-.121,.181,.019,.303,0xfaf8f1,(seed-6)*.04);
    if(seed%4===0)item('cyl',R.x+u(a-.147),level+.964,R.z-v-.24,.041,.256,.041,seed>5?0x48a6a2:0xd27545);
+   part=decor;
+   const hook=count===1?(col===0?-1:1):seat===0?-1:seat===count-1?1:0;
+   dressSeat(a,v,seed,rand,piece,hook);
   }
  }
  part=root;
+}
+// 所有书包、笔筒与试卷由教室种子决定，和家具一起批量提交，不给零碎物品建碰撞。
+function dressSeat(a,v,seed,rand,piece,hook){
+ const bag=rand(),cup=rand(),stack=rand();
+ // 书包挂在每组最外侧课桌的桌沿，三人组中间不放侧挂包。
+ if(hook&&bag<.26){
+  const col=[0x344560,0x9b534c,0x4a6962,0x907b69,0x56516a][seed%5];
+  piece(a,v+hook*.382,.455,.31,.13,.36,col);
+  piece(a,v+hook*.382,.644,.267,.113,.058,col);
+  piece(a,v+hook*.464,.405,.241,.048,.18,col);
+  piece(a,v+hook*.49,.477,.222,.014,.012,0xc6beb1);
+  piece(a,v+hook*.45,.56,.092,.012,.034,0xc6beb1);
+  for(const d of [-.093,.093]){
+   piece(a+d,v+hook*.336,.739,.028,.113,.024,0x464851);
+   piece(a+d,v+hook*.378,.698,.028,.028,.088,0x464851);
+  }
+ }
+ if(seed%4!==0&&cup<.34){
+  piece(a-.14,v+.222,.892,.081,.079,.112,seed%2?0x7c9d9b:0xba7651);
+  for(let n=0;n<3;n++)piece(a-.138+(n-1)*.023,v+.22+(n%2)*.013,.955,.009,.009,.105+n*.024,[0xcb4530,0x294375,0xe6b244][n]);
+ }
+ if(stack<.55){
+  const t=.016+seed%4*.012;
+  piece(a+.111,v-.177,.837+t/2,.186,.244,t,0xeae5d6);
+  piece(a+.109,v-.18,.841+t,.181,.242,.008,seed%4===1?0xc4d1c6:0xfffdf7);
+  piece(a+.10,v-.15,.852+t,.014,.14,.011,seed%3?0x264265:0xc14434);
+ }
+}
+function decorateClassroom({R,mid,level,edge,step,height,lectern,u,piece,B,C,roomId,rand,bays}){
+ const first=R===hallA,entry=first?.16:3.88;
+ const east=edge(1),west=edge(-1),front=.267+east,rear=classWidth-.267-west;
+ const shelf=17.46-west,shelfS=mid-5.22,water=.60+east,waterS=mid+5.50;
+ const bin=17.42-west,binS=mid+5.18,cleanS=mid+6.44;
+ const white=0xf0eee5,metal=0x67787d,teal=0x407a78,wood=0xc09866;
+ // 只为落地大件登记一次。即使模型取自 GLB，也按相同的米制范围参与玩家和相机检测。
+ C('ClassCabinet',u(shelf)-.32,u(shelf)+.32,shelfS-1.275,shelfS+1.275,level,level+1.686);
+ C('ClassDispenser',u(water)-.235,u(water)+.311,waterS-.215,waterS+.215,level,level+1.435);
+ B(u(bin),binS,level+.284,.402,.402,.568,teal,'ClassBin');
+ B(u(bin),cleanS,level+.185,.435,1.106,.37,0x789395,'ClassCleaning');
+ if(bakedParts.has(part))return;
+ piece(shelf,shelfS,.45,.51,2.52,.90,0xc2b7a2);
+ piece(water,waterS,.49,.465,.43,.98,white);
+ drawClassArt();
+ const P=(a,s,y)=>[R.x+u(a),level+y,R.z-s];
+ const art=(key,a,s,y,w,h,rot)=>panelFace(key,...P(a,s,y),w,h,rot,classSlots.get(key));
+ const poster=(key,a,s,y,w,h,rot,frame=0x80694f,depth=.104)=>{
+  const dx=Math.sin(rot),dz=Math.cos(rot);
+  // 正面留在同一平面，背板向墙内收，斜看不会悬空。
+  const back=depth/2-.018;
+  piece(a+dx*back,s+dz*back,y,Math.abs(dx)>.5?depth:w+.056,Math.abs(dz)>.5?depth:w+.056,h+.056,frame);
+  art(key,a-dx*.024,s-dz*.024,y,w,h,rot);
+ };
+ const tube=(a,s,h,r,t,c)=>item('cyl',...P(a,s,h),r,t,r,c);
+ const rod=(a,s,y,b,v,h,r,c)=>beam(P(a,s,y),P(b,v,h),r,c);
+ const e=-PI/2,w=PI/2,theme=(roomId+Math.floor(rand()*4))%4;
+ // 东墙多媒体、国旗、标语、广播音箱和讲桌。
+ const eastFace=.178+east,westFace=classWidth-.178-west;
+ piece(eastFace,mid-4,3.02,.103,.36,.36,metal);
+ art('news'+roomId,rear-.064,mid,1.87,6,1.60,w);
+ const frontY=first?3.194:3.115;
+ poster('flag',eastFace,mid,frontY,.745,.497,e,white);
+ for(const side of [-1,1]){
+  poster('slogan'+(2*theme+(side>0?0:1)),eastFace,mid+1.65*side,frontY,2.04,.344,e,0x932d27);
+  art('speaker',.421+east,mid+side*3.31,3.045,.30,.51,e);
+ }
+ // 板框、托槽和有厚度的一体机边框。两组板擦、粉笔均排在实际槽面上。
+ for(const dir of [1,-1]){
+  const a=dir===1?front:rear,y=1.87+(dir===1?step:0);
+  for(const side of [-1,1]){
+   piece(a+.064*dir,mid+side*3.041,y,.047,.048,1.681,0xc8a465);
+   piece(a+.064*dir,mid,y+side*.816,.047,6.122,.04,0xd3b47c);
+  }
+  piece(a+.165*dir,mid,y-.811,.028,6.167,.047,metal);
+  piece(a+.104*dir,mid+1.73,y-.782,.093,.198,.062,0x9f613f);
+  for(let i=0;i<4;i++)piece(a+.095*dir,mid-.4+i*.147,y-.815,.018,.098,.019,i%2?white:0xf3cf5f);
+ }
+ for(const off of [.013,2.984])piece(front+.089,mid+off,1.87+step,.054,.038,1.576,0x26343f);
+ for(const off of [-.77,.77])piece(front+.089,mid+1.50,1.87+step+off,.054,2.993,.04,0x26343f);
+ piece(front+.124,mid+.18,1.12+step,.02,.065,.015,0x9fe2bf);
+ piece(1.045,lectern,step+.515,.028,1.30,.79,0x94714f);
+ for(const k of [-1,1])piece(1.067,lectern+k*.593,step+.51,.023,.047,.742,0xad8b61);
+ piece(.745,lectern+.51,step+1.105,.157,.221,.10,0xb4453e);
+ for(let i=0;i<5;i++)piece(.745,lectern+.43+i*.04,step+1.161,.133,.026,.014,white);
+ piece(.736,lectern-.13,step+1.074,.28,.425,.04,0xf2ecda);
+ piece(.736,lectern-.13,step+1.101,.29,.433,.014,0x416e70);
+ rod(.986,lectern-.636,step+1.069,.95,lectern+.258,step+1.069,.014,0xbc9256);
+ piece(.62,lectern-.53,step+1.091,.116,.211,.074,0x546169);
+ // 墙报和课程表都挂在实体墙上，不遮门、走廊高窗或推拉窗。
+ const south=entry+(first?.202:.142),north=R.d-(first?.371:.453);
+ const grids=['poster0','poster1','poster2','poster3'];
+ for(let i=0;i<2;i++){
+  poster(grids[i],eastFace,mid-4.92-i*1.51,1.83,1.242,1.292,e);
+  poster(grids[i+2],eastFace,mid+4.36+i*2.45,1.85,1.105,1.243,e);
+ }
+ const pier=(windows,i)=>(windows[i][1]+windows[i+1][0])/2;
+ poster('poster'+(4+theme),first?pier(bays[1],0):9,north,1.987,.86,1.26,0);
+ if(first)poster('poster'+(4+(theme+1)%4),pier(bays[0],1),south,1.97,.745,1.15,PI);
+ else{
+  poster('banner'+theme,9,south,2.291,6.92,.531,PI,0x942d27);
+  for(const a of [4.53,13.47])poster('poster'+(4+(theme+(a<9?1:2))%4),a,south,1.685,.837,1.198,PI);
+ }
+ poster('noticeboard',westFace,shelfS,2.235,2.486,.865,w);
+ poster('chart',westFace,mid+5.5,2.312,2.482,.871,w);
+ for(const a of [1.5,16.5]){
+  poster('room'+roomId,a,first?-.135:entry-.167,2.948,.91,.343,0,0x205466,first?.16:.11);
+  const k=a<9?2.808:15.192;
+  piece(k,south,1.331,.171,.055,.126,white);
+  for(const off of [-.042,.042])piece(k+off,south+.034,1.331,.064,.016,.085,0xb3bbb7);
+ }
+ piece(eastFace,mid-7.52,1.937,.084,.565,.555,0xb6bcba);
+ piece(eastFace+.05,mid-7.52,1.94,.026,.487,.464,0xd5d9d5);
+ piece(eastFace+.072,mid-7.34,1.938,.024,.047,.114,metal);
+ // 走廊侧高位的小型摄像头与北侧空调。
+ piece(.323+east,mid-7.185,3.06,.356,.119,.093,metal);
+ tube(.485+east,mid-7.185,2.993,.127,.118,white);
+ tube(.485+east,mid-7.185,2.904,.098,.077,0x28343b);
+ for(const [a,dir] of [[.323+east,1],[17.676-west,-1]]){
+  piece(a,mid+5.665,3.019,.321,1.458,.466,0xe5e7df);
+  piece(a+dir*.167,mid+5.665,2.893,.02,1.327,.112,0x576566);
+  for(let i=0;i<3;i++)piece(a+dir*.186,mid+5.665,2.854+i*.034,.046,1.329,.012,0xbcc3bf);
+  piece(a+dir*.169,mid+5.127,3.101,.023,.17,.056,0x6d9592);
+ }
+ // 北侧窗台。把盆底、泥土和叶片都收在窗台范围内。
+ const plantAt=first?[bays[1][0],bays[1][2]].map(([l,r])=>(l+r)/2):[5.55,12.45];
+ for(const a of plantAt){
+  const s=R.d-.655;
+  piece(a,s+.112,.923,.397,.619,.052,0xdedcd4);
+  for(const k of [-1,1])piece(a+k*.127,s+.151,.856,.034,.447,.094,metal);
+  tube(a,s,1.038,.113,.183,rand()<.5?0xb66849:0xddc493);
+  tube(a,s,1.133,.12,.036,0x95624b);
+  for(let i=0;i<6;i++){
+   const q=i*TWO/6;
+   item('box',...P(a+.068*Math.cos(q),s+.068*Math.sin(q),1.246+rand()*.053),
+    .066,.244,.018,i%2?0x699057:0x385f46,-q,.35,.55);
+  }
+ }
+ // 蓝桶饮水机。机身顶端距窗框和黑板都有余量。
+ piece(water+.237,waterS,.719,.021,.352,.317,0x537789);
+ piece(water+.241,waterS,.534,.138,.353,.043,0x839899);
+ for(const k of [-1,1])piece(water+.293,waterS+k*.092,.816,.085,.044,.09,k<0?0x3e7fa4:0xba4d40);
+ tube(water,waterS,1.021,.126,.09,0x4085a8);
+ tube(water,waterS,1.237,.169,.36,0x5fa8ca);
+ for(const h of [1.098,1.364,1.422])tube(water,waterS,h,.178,.025,0x327fa9);
+ // 后排作业架。立柜、桶、工具架贴西墙，前后门轴线均可走通。
+ for(let i=0;i<4;i++){
+  const s=shelfS+(i-1.5)*.62;
+  piece(shelf-.265,s,.465,.039,.598,.798,0xd2cabb);
+  piece(shelf-.30,s+.195,.622,.044,.039,.115,metal);
+ }
+ piece(shelf+.217,shelfS,1.268,.069,2.52,.773,0x896e55);
+ for(const h of [.911,1.28,1.662])piece(shelf,shelfS,h,.514,2.55,.047,wood);
+ for(const dz of [-1.222,-.403,.403,1.222])piece(shelf,shelfS+dz,1.285,.493,.044,.718,wood);
+ const covers=[0xba6b51,0x427485,0xb99b55,0x537761,0xe5decb,0x8f4647];
+ for(let i=0;i<3;i++)for(const h of [.935,1.304]){
+  const s=shelfS+(i-1)*.81;
+  if(rand()<.48){
+   for(let k=0;k<3;k++){
+    piece(shelf-.064,s+.023*(k%2),h+.035+.077*k,.342,.516,.069,0xeee7d6);
+    piece(shelf-.064,s+.023*(k%2),h+.073+.077*k,.355,.531,.009,covers[(k+theme)%6]);
+   }
+  }else for(let k=0;k<8;k++){
+   const t=.216+rand()*.095;
+   piece(shelf-.089,s-.302+k*.081,h+t/2,.275,.073,t,covers[Math.floor(rand()*6)]);
+   piece(shelf-.23,s-.302+k*.081,h+.057,.009,.058,.023,white);
+  }
+ }
+ piece(bin,binS,.574,.426,.426,.041,0x2a5559);
+ piece(bin,binS,.599,.355,.355,.013,0x373c3d);
+ piece(bin-.206,binS,.359,.019,.223,.124,0xf9ebcd);
+ piece(bin,cleanS,.377,.457,1.141,.046,0x477477);
+ piece(bin,cleanS,.403,.368,1.015,.012,0x3c5151);
+ const broom=cleanS-.34,pan=cleanS+.34;
+ // 扫帚细齿、拖把棉条与带开口的簸箕，所有把手落在收纳槽内。
+ rod(bin,broom,.53,bin+.13,broom-.11,1.77,.021,0xc3975f);
+ piece(bin,broom,.553,.094,.225,.051,0x9f5337);
+ for(let i=-3;i<=3;i++)rod(bin,broom+i*.029,.539,bin-.017,broom+i*.042,.423,.021,0xd9b378);
+ rod(bin,cleanS,.579,bin+.126,cleanS+.046,1.865,.023,teal);
+ tube(bin,cleanS,.598,.067,.094,0x52789a);
+ for(let i=0;i<8;i++){
+  const q=TWO*i/8;
+  rod(bin,cleanS,.572,bin+.104*Math.cos(q),cleanS+.101*Math.sin(q),.435,.028,i%2?0xc8c7bd:0xefebd9);
+ }
+ piece(bin,pan,.429,.317,.285,.032,teal);
+ piece(bin+.142,pan,.513,.034,.285,.159,teal);
+ for(const k of [-1,1])piece(bin,pan+k*.133,.469,.305,.021,.083,teal);
+ rod(bin+.138,pan,.542,bin+.151,pan+.063,1.372,.022,metal);
+ piece(bin+.152,pan+.064,1.367,.053,.17,.046,teal);
+ // 横梁与线槽位于灯具、风扇吊杆上方。
+ for(const a of [3.71,9,14.29])piece(a,mid,height-.089,.224,R.d-entry-.63,.178,0xf0eee6);
+ for(const s of [mid-3.7,mid,mid+3.7])piece(9,s,height-.025,17.13,.069,.05,0xdedfd7);
 }
 function interior(R,addSolid=collider,addRamp=wedge){
  const {id,name,base,upper,top,st,a,b,sw,door,lintel,accent,at,ext,w,d,front,school}=R;
@@ -1739,8 +1975,9 @@ const depthGroups=[],indoorSets=[],deskSets=[],letters=[],farLabels=[],cityVolum
 const siteInstances=[],viewHull=new THREE.Frustum(),viewProj=new THREE.Matrix4(),instanceBall=new THREE.Sphere();
 function registerSiteInstances(m){
  const key=m.userData.primitive;
- if(!m.isInstancedMesh||!key||!/^bot|^room/.test(key))return false;
- const classroom=key.startsWith('room');
+ if(!m.isInstancedMesh||!key)return false;
+ const classroom=key.startsWith('room')||m.userData.part?.includes('教陈设 ');
+ if(!classroom&&!key.startsWith('bot'))return false;
  const far=key.endsWith('Distant'),tips=key.endsWith('Tips'),small=key.startsWith('botShrub');
  const detail=lightDevice?.66:1;
  const swap=(small?56:91)*detail;
@@ -1831,7 +2068,7 @@ function joinParts(list){
 function registerLOD(m,tag){
  const p=m.userData.part||'';
  if(registerSiteInstances(m))return;
- if(/^[一二]教课桌 /.test(p)){deskSets.push({m,x:Number(p.split(' ')[1]),z:p[0]==='一'?MAIN.z:BUILDINGS.second.z});return}
+ if(/^[一二]教(?:课桌|陈设) /.test(p)){deskSets.push({m,x:Number(p.split(' ')[1]),z:p[0]==='一'?MAIN.z:BUILDINGS.second.z});return}
  if(p.endsWith(' · 室内')){
   const room=rooms.find(r=>p===r.name+' · 室内');indoorSets.push({m,room});return;
  }
@@ -2050,13 +2287,131 @@ function panelFace(key,x,y,z,w,h,angle=0,slot=photoSlots.get(key)){
  for(const [a,k] of [[-1,-1],[1,-1],[1,1],[-1,1]])p.push(x+a*dx,y+k*h/2,z+a*dz);
  uv.push(l,b,r,b,r,t,l,t);i.push(start,start+1,start+2,start,start+2,start+3)
 }
+// 教室印刷物共用一张图集。只有生成 Blender 源数据或使用备用几何时才创建画布。
+let classArt=null;
+const classSlots=new Map();
+function drawClassArt(){
+ if(classArt)return;
+ const size=2048;
+ classArt=makeCanvas(size);
+ const c=classArt.getContext('2d'),ink='#25434b',paper='#fff7e5',jade='#18645d',red='#ac362f';
+ const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ function text(str,x,y,px,color,max,hand=false){
+  c.font='bold '+px+'px '+(hand?'"KaiTi","STKaiti",':'')+'"Microsoft YaHei",sans-serif';
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(str,x,y,max);
+ }
+ function tileAt(key,x,y,w,h,bg,paint){
+  c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip();
+  rect(0,0,w,h,bg);paint();c.restore();
+  classSlots.set(key,[(x+4)/size,1-(y+h-4)/size,(x+w-4)/size,1-(y+4)/size]);
+ }
+ function star(x,y,r,a,color){
+  c.fillStyle=color;c.beginPath();
+  for(let i=0;i<10;i++){
+   const v=a+i*PI/5,d=i%2?r*.382:r;
+   c.lineTo(x+d*Math.cos(v),y+d*Math.sin(v));
+  }
+  c.closePath();c.fill();
+ }
+ const subject=[
+  ['数 学 角','勾股定理','a² + b² = c²','错题回顾','画出辅助线','再验算一次'],
+  ['诗 词 长 廊','读书有感','半亩方塘一鉴开','每日一诗','天光云影共徘徊','朱熹 · 观书有感'],
+  ['物 理 世 界','匀速运动','s = vt','实验笔记','观察  记录  分析','注意统一单位'],
+  ['读 书 月','好书推荐','《乡土中国》','书香校园','整理读书札记','周五分享交流'],
+  ['英 语 角','Daily English','Keep exploring!','本周计划','朗读英语课文','积累地道表达'],
+  ['化 学 小 站','质量守恒','2H₂ + O₂ → 2H₂O','实验提示','检查仪器气密性','戴好护目镜']
+ ];
+ const themes=['求真笃学','青春正好','同心同行','向阳生长'];
+ for(let id=0;id<24;id++){
+  const f=Math.floor(id/6),j=id%6,code=(f%2+1)*100+j+1;
+  const [title,left,a,right,b,d]=subject[(j+f*2)%6],yellow='#ffe59c',white='#f0f4df';
+  tileAt('news'+id,(id%4)*512,Math.floor(id/4)*144,512,144,['#1b463e','#1b4946','#274838','#254a41'][f],()=>{
+   for(let n=0;n<90;n++){
+    c.fillStyle='rgba(225,247,227,.025)';c.beginPath();
+    c.ellipse((n*61+id*13)%512,(n*47)%144,26,3,n*.3,0,TWO);c.fill();
+   }
+   c.strokeStyle='#dae7ce';c.lineWidth=1;c.strokeRect(11,10,490,124);
+   for(const x of [164,348])rect(x,25,1,94,'#d9dfb0');
+   text(left,88,42,19,yellow,131,true);text(a,88,77,15,white,132,true);
+   for(let k=0;k<5;k++)star(48+20*k,106,6,-PI/2,k%2?white:yellow);
+   text(title,256,53,27,yellow,166,true);
+   text(themes[f],256,87,17,white,149,true);
+   text(code+' · 学习园地',256,114,12,'#b9dfdf',147);
+   text(right,425,37,18,'#f4beab',130,true);
+   text(b,425,72,14,white,133,true);text(d,425,99,14,white,133,true);
+  });
+  tileAt('room'+id,id%8*256,1120+Math.floor(id/8)*112,256,112,'#164e61',()=>{
+   c.strokeStyle=paper;c.lineWidth=2;c.strokeRect(10,10,236,92);
+   text((f<2?'一教':'二教')+'  '+code,128,55,42,paper,207);
+  });
+ }
+ const topics=['课程表','值日表','班级公约','光荣榜','学而时习之','温故而知新','知行合一','宁静致远'];
+ const subjects='语数英物化生体史地政音美';
+ const lines=[
+  ['按时到校  认真早读','专心听讲  勤于思考','文明有礼  尊重他人','爱护公物  保持整洁','离开教室  关灯关窗'],
+  ['学习之星    第一组','文明之星    第三组','劳动之星    第四组','进步之星    第二组','本周流动红旗'],
+  ['学而时习之','不亦说乎','《论语》'],['温故而知新','可以为师矣','《论语》'],
+  ['知是行之始','行是知之成','王阳明'],['非淡泊无以明志','非宁静无以致远','诸葛亮']
+ ];
+ topics.forEach((name,i)=>tileAt('poster'+i,i*256,864,256,256,paper,()=>{
+  const color=[jade,'#376385',red,'#b43323'][i%4];
+  rect(8,8,240,240,color);rect(12,12,232,232,paper);rect(12,12,232,48,color);
+  text(name,128,36,26,paper,212);
+  if(i<2){
+   const days='一二三四五',n=i?5:8,dy=154/n;
+   for(let k=0;k<5;k++){
+    text(days[k],40+k*44,74,15,color,38);
+    for(let q=0;q<n;q++){
+     const y=84+q*dy,x=18+44*k;
+     rect(x,y,43,dy-1,q%2?'#f1e7d5':'#dfece5');
+     text(i?['扫地','擦窗','拖地','讲台','门廊'][(q+k)%5]:subjects[(q*5+k*3)%12],x+21,y+dy/2,13,ink,38);
+    }
+   }
+  }else{
+   const list=lines[i-2];
+   list.forEach((s,k)=>text(s,128,87+k*(i<4?32:54),i<4?18:k===2?16:24,ink,213,i>=4));
+  }
+ }));
+ const banners=['勤学善思','笃行致远','自强不息','厚德载物','博学慎思','明辨笃行','团结互助','求实创新'];
+ banners.forEach((s,i)=>tileAt('slogan'+i,i%4*512,1456+Math.floor(i/4)*88,512,88,'#b72a27',()=>{
+  text([...s].join('　'),256,44,62,'#ffe9b4',440,true);
+ }));
+ ['做文明学生　创和谐校园','静心读书　潜心钻研','不积跬步　无以至千里','少年易老学难成　一寸光阴不可轻'].forEach((s,i)=>
+  tileAt('banner'+i,i%2*1024,1632+Math.floor(i/2)*80,1024,80,'#b02b26',()=>text(s,512,41,53,paper,956,true)));
+ tileAt('flag',0,1792,384,256,'#d6241b',()=>{
+  c.translate(4,4);c.scale(376/30,248/20);star(5,5,3,-PI/2,'#ffdf3b');
+  for(const [x,y] of [[10,2],[12,4],[12,7],[10,9]])star(x,y,1,Math.atan2(5-y,5-x),'#ffdf3b');
+ });
+ tileAt('speaker',384,1792,184,256,'#353d40',()=>{
+  for(let i=0;i<25;i++)for(let j=0;j<17;j++)rect(9+j*10,6+i*10,5,5,'#141c22');
+  rect(74,223,36,8,'#b1b9b9');
+ });
+ tileAt('noticeboard',568,1792,740,256,'#a07951',()=>{
+  rect(9,9,722,238,'#c39c6f');
+  for(let i=0;i<6;i++){
+   const x=25+i*116,y=27+(i*61)%37;
+   rect(x-2,y+3,104,168,'#816242');rect(x,y,104,168,i%3===1?'#fff0bb':'#fcf9eb');
+   rect(x+49,y+4,7,7,red);
+   text(['班会记录','活动通知','阅读计划','学习小组','卫生评比','运动会'][i],x+52,y+28,15,red,88);
+   for(let k=0;k<9;k++)rect(x+11,y+48+k*11,60+(i*7+k*13)%24,2,'#8e9392');
+  }
+ });
+ tileAt('chart',1308,1792,740,256,paper,()=>{
+  text('学 习 进 度 表',370,35,31,jade,620);
+  for(let k=0;k<7;k++)for(let j=0;j<23;j++){
+   const x=27+j*30,y=61+k*25;rect(x,y,28,23,j&&k?'#e0e8dc':'#579386');
+   if(j&&k&&(j+5*k)%6<4)star(x+14,y+11,8,-PI/2,red);
+  }
+ });
+}
 function flushFaces(){
  const mat=new THREE.MeshLambertMaterial({map:texture(photoAtlas),alphaTest:.45});
+ const art=classArt&&new THREE.MeshLambertMaterial({map:texture(classArt)});
  for(const [tag,{p,uv,i}] of faceSets){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(i);g.computeVertexNormals();
-  part=tag;mesh(g,mat,0,0,0,false,true).name=tag+' · 图集';
+  part=tag;mesh(g,tag.includes('教陈设 ')?art:mat,0,0,0,false,true).name=tag+' · 图集';
  }
  faceSets.clear()
 }
@@ -2235,25 +2590,30 @@ function mainClassrooms(b,levels){
   c.lineWidth=5;for(let j=0;j<12;j++){c.beginPath();c.moveTo(0,-91);c.lineTo(0,-105);c.stroke();c.rotate(PI/6)}
   c.lineWidth=8;c.beginPath();c.moveTo(-49,29);c.lineTo(0,0);c.lineTo(29,-74);c.stroke();
  });
- const {x,z,w,d,h}=b,white=0xf9f9f4,grey=0x909da2,frame=0x495b61,panes=[];
+ const {x,z,w,d,h}=b,white=0xf9f9f4,grey=0x909da2,frame=0x495b61,panes=[],sashes=[];
  tile('hallDoor',c=>{
   c.fillStyle='#296578';c.fillRect(0,0,512,256);
   c.fillStyle='white';c.textAlign='center';c.font='bold 135px "Microsoft YaHei",sans-serif';
   c.fillText('教 室',256,175);
  });
- // 一张半透明推拉窗图集覆盖所有窗洞，教室和走廊两边都能看透。
- const cv=makeCanvas(512,192),ctx=cv.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,192);
- sky.addColorStop(0,'#709badab');sky.addColorStop(.43,'#96bccc70');sky.addColorStop(1,'#739aab48');
- ctx.fillStyle=sky;ctx.fillRect(0,0,512,192);
- for(let j=0;j<8;j++){
-  ctx.fillStyle=j%2?'#b9d5de2e':'#15465920';ctx.fillRect(j*64,0,64,192);
-  ctx.fillStyle='#344b57';ctx.fillRect(j*64,0,6,192);
-  ctx.fillStyle='#e4ece9';ctx.fillRect(j*64,0,4,192);
+ // 两扇独立玻璃各占一条轨道。上下滑槽、两侧窗框和中间搭接边都有实际厚度。
+ function dualSash(X,Y,Z,W,H,side,clear,shade,endWall=false){
+  const aluminum=0xc5cdcb,track=0x596a71;
+  function section(q,v,t,width,height,depth,color,finish='solid'){
+   const dx=endWall?t*side:q,dz=endWall?q:t*side;
+   item('box',X+dx,Y+v,Z+dz,endWall?depth:width,height,endWall?width:depth,color,0,0,0,finish);
+  }
+  for(const dir of [-1,1]){
+   section(0,dir*(H/2-.046),0,W,.092,.177,aluminum);
+   section(dir*(W/2-.035),0,0,.07,H-.164,.17,aluminum);
+   const offset=dir*(W/4-.046),t=dir*.036;
+   if(clear)sashes.push([X+offset,Y,Z+t*side,W/2-.039,H-.156]);
+   else section(offset,0,t,W/2-.039,H-.156,.025,shade,'glass');
+   section(-dir*.019,0,t,.056,H-.158,.058,aluminum);
+   section(dir*.073,-.126,t-.04,.034,.227,.037,track);
+  }
+  section(0,-H/2+.096,0,W-.137,.019,.145,track);
  }
- for(const y of [0,44,185]){
-  ctx.fillStyle='#405663';ctx.fillRect(0,y,512,7);ctx.fillStyle='#e5ecea';ctx.fillRect(0,y,512,4);
- }
- ctx.fillRect(508,0,4,192);
  for(let j=0;j<levels.length;j++){
   const y=levels[j],cap=j===4?h-.24:levels[j+1]-.21;
   for(const side of [-1,1]){
@@ -2270,9 +2630,15 @@ function mainClassrooms(b,levels){
     if(j===0&&lo===y)item('box',X,y+.419,face,r-l,.838,.047,grey);
     if(j<2)collider('A',kind,[x+l,inside-.16,lo,x+r,inside+.16,hi]);
    }
-   function windowBay(l,r,shade){
+   function windowBay(l,r,shade,sliding=false){
     const X=x+(l+r)/2,W=r-l,lo=y+.9,hi=y+3.03;
     wall(l,r,y,lo);wall(l,r,hi,cap);
+    if(sliding){
+     dualSash(X,(lo+hi)/2,inside,W,hi-lo,side,j<2,shade[0]);
+     if(j<2)collider('A','Glass',[x+l,inside-.095,lo,x+r,inside+.095,hi]);
+     item('box',X,lo,inside,W+.124,.085,.51,0xc6cdca);
+     return;
+    }
     if(j<2){
      panes.push([X,(lo+hi)/2,inside,W,hi-lo]);
      collider('A','Glass',[x+l,inside-.065,lo,x+r,inside+.065,hi]);
@@ -2307,36 +2673,26 @@ function mainClassrooms(b,levels){
     wall(...pair(hallA.door,2.59),y,cap);
     windowBay(...pair(2.59,6.39),shades[0]);
     wall(...pair(6.39,wingStart),y,cap);
-    if(side<0){
-     for(let m=0;m<2*wingRooms;m++){
-      const u=wingStart+m*classBay;
-      // 留出两座贴墙塔身的位置，避免玻璃穿入塔身。
-      const left=m===2?26.5:u+.62,right=m===1?20.78:u+8.38;
-      const mid=(left+right)/2,shade=1+m+(k>0?6:0);
-      wall(...pair(u,left),y,cap);
-      if(right-left>6){
-       windowBay(...pair(left,mid-.21),shades[shade]);
-       wall(...pair(mid-.21,mid+.21),y,cap);
-       windowBay(...pair(mid+.21,right),shades[shade+12]);
-      }else windowBay(...pair(left,right),shades[shade]);
-      wall(...pair(right,m===2*wingRooms-1?w/2:u+classBay),y,cap);
-     }
-     continue;
-    }
-    // 南外廊仅开两端的门，原来的两扇中门改成带窗台和玻璃碰撞的连续窗墙。
+    // 上下层使用同一套窗距。北墙连续封闭，南侧两端仍是原前后门。
     for(let m=0;m<wingRooms;m++){
-     const u=wingStart+m*classWidth;
-     wall(...pair(u,u+doorStart),y,cap);
-     portal(...pair(u+doorStart,u+doorEnd),k);
-     let at=doorEnd;
-     for(const [i,[l,r]] of classroomWindows.entries()){
+     const u=wingStart+m*classWidth,end=m===wingRooms-1?w/2:u+classWidth;
+     let at=0;
+     if(side>0){
+      wall(...pair(u,u+doorStart),y,cap);
+      portal(...pair(u+doorStart,u+doorEnd),k);
+      at=doorEnd;
+     }
+     for(const [i,[l,r]] of mainWindowBays(m,side<0).entries()){
       wall(...pair(u+at,u+l),y,cap);
-      windowBay(...pair(u+l,u+r),shades[1+2*m+i+(k>0?6:0)]);
+      windowBay(...pair(u+l,u+r),shades[1+3*m+i+(k>0?9:0)],true);
       at=r;
      }
-     wall(...pair(u+at,u+farStart),y,cap);
-     portal(...pair(u+farStart,u+farEnd),-k);
-     wall(...pair(u+farEnd,m===wingRooms-1?w/2:u+classWidth),y,cap);
+     if(side>0){
+      wall(...pair(u+at,u+farStart),y,cap);
+      portal(...pair(u+farStart,u+farEnd),-k);
+      at=farEnd;
+     }
+     wall(...pair(u+at,end),y,cap);
     }
    }
   }
@@ -2347,18 +2703,35 @@ function mainClassrooms(b,levels){
    const X=x+k*(w/2-.16);
    item('box',X,(cap+y)/2,z,.32,cap-y,d-.64,white);
    if(!j)item('box',X+k*.17,y+.42,z,.065,.84,d-.64,grey);
-   for(let n=-1;n<=1;n++){
-    item('box',X+k*.178,y+1.95,z+n*2.38,.046,2.1,2.24,0x476575,0,0,0,'glass');
-    panelFace('window',X+k*.21,y+1.95,z+n*2.38,2.22,2.07,k*PI/2);
-   }
+   // 山墙内侧仍是实心黑板墙，外侧保留原来的三个窗位。
+   for(let n=-1;n<=1;n++)dualSash(X+k*.229,y+1.95,z+n*2.38,2.24,2.10,k,false,0x476575,true);
   }
  }
  if(bakedParts.has(part))return;
- const glassPane=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshLambertMaterial({
-  map:texture(cv),transparent:true,depthWrite:false,side:THREE.DoubleSide
- }),panes.length);
- panes.forEach(([X,Y,Z,W,H],i)=>glassPane.setMatrixAt(i,new THREE.Matrix4().makeScale(W,H,1).setPosition(X,Y,Z)));
- glassPane.name='第一教学楼 · 通透推拉窗';glassPane.userData.part=part;scene.add(glassPane);
+ // 左半保留中厅原窗格，右半只绘玻璃。教室的窗框来自几何，不重复叠加小窗格贴图。
+ const cv=makeCanvas(1024,192),ctx=cv.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,192);
+ sky.addColorStop(0,'#709badab');sky.addColorStop(.43,'#96bccc70');sky.addColorStop(1,'#739aab48');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,512,192);
+ for(let i=0;i<8;i++){
+  ctx.fillStyle=i%2?'#b9d5de2e':'#15465920';ctx.fillRect(i*64,0,64,192);
+  ctx.fillStyle='#344b57';ctx.fillRect(i*64,0,6,192);
+  ctx.fillStyle='#e4ece9';ctx.fillRect(i*64,0,4,192);
+ }
+ for(const v of [0,44,185]){
+  ctx.fillStyle='#405663';ctx.fillRect(0,v,512,7);ctx.fillStyle='#e5ecea';ctx.fillRect(0,v,512,4);
+ }
+ ctx.fillRect(508,0,4,192);
+ const clear=ctx.createLinearGradient(0,0,0,192);
+ clear.addColorStop(0,'#7399b271');clear.addColorStop(.65,'#a0bdca49');clear.addColorStop(1,'#688b9f4a');
+ ctx.fillStyle=clear;ctx.fillRect(512,0,512,192);
+ const material=new THREE.MeshLambertMaterial({map:texture(cv),transparent:true,depthWrite:false,side:THREE.DoubleSide});
+ for(const [i,list] of [panes,sashes].entries()){
+  const g=new THREE.PlaneGeometry(),uv=g.attributes.uv;
+  for(let n=0;n<uv.count;n++)uv.setX(n,(512*i+4+504*uv.getX(n))/1024);
+  const pane=new THREE.InstancedMesh(g,material,list.length);
+  list.forEach(([X,Y,Z,W,H],n)=>pane.setMatrixAt(n,new THREE.Matrix4().makeScale(W,H,1).setPosition(X,Y,Z)));
+  pane.name=i?'第一教学楼 · 教室双轨推拉窗':'第一教学楼 · 中厅窗';pane.userData.part=part;scene.add(pane);
+ }
 }
 function createMainTeachingBuilding(b){
  const {x,z,h,d,w}=b,levels=[hallA.base,hallA.upper,hallA.top,13,17.5];
