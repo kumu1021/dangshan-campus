@@ -847,16 +847,52 @@ const geometries={
 };
 // Blender 建筑库。路径与静态资源白名单一致，版本由 GLB 的 SHA-256 前缀确定。
 const campusModelURL='./public/models/campus-8e413741ea77.glb?v=b8c40b46faa6';
+const campusModelBytes=14424500;
 const GLTFLoader=campusLoader();
 const bakedParts=new Set();
+// 只要校园文件仍在接收，就给慢速连接留出时间。按包的已知长度分配，避免手机上拼接两份模型。
+async function downloadCampusModel(){
+ const controller=new AbortController(),signal=controller.signal;
+ let timer;
+ function watch(ms){clearTimeout(timer);timer=setTimeout(()=>controller.abort(),ms)}
+ const deadline=setTimeout(()=>controller.abort(),240000);
+ try{
+  watch(60000);
+  let response=await fetch(campusModelURL,{signal});
+  if([502,503,504].includes(response.status)){
+   await response.body?.cancel();
+   $('status').textContent='正在重新连接校园';
+   await new Promise(resolve=>setTimeout(resolve,1600));
+   watch(60000);
+   response=await fetch(campusModelURL,{signal});
+  }
+  if(!response.ok)throw Error('HTTP '+response.status);
+  if(!response.body?.getReader){
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength!==campusModelBytes)throw Error('模型文件长度不符');
+   return bytes;
+  }
+  const reader=response.body.getReader(),bytes=new Uint8Array(campusModelBytes);
+  let offset=0,shown=-1;
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   if(!value.byteLength)continue;
+   watch(45000);
+   if(offset+value.byteLength>bytes.length){controller.abort();throw Error('模型文件过长')}
+   bytes.set(value,offset);offset+=value.byteLength;
+   const percent=Math.floor(100*offset/bytes.length);
+   if(percent!==shown){shown=percent;$('status').textContent='正在载入校园模型 · '+percent+'%'}
+  }
+  if(offset!==bytes.length)throw Error('模型文件长度不符');
+  return bytes.buffer;
+ }finally{clearTimeout(timer);clearTimeout(deadline)}
+}
 async function loadCampusAsset(){
  if(location.protocol==='file:')return null;
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
  try{
-  const response=await fetch(campusModelURL,{signal:controller.signal});
-  if(!response.ok)throw Error('HTTP '+response.status);
-  const bytes=await response.arrayBuffer();
-  if(bytes.byteLength!==14424500)throw Error('模型文件长度不符');
+  const bytes=await downloadCampusModel();
+  $('status').textContent='正在布置校园场景';
   const loader=new GLTFLoader().setMeshoptDecoder(campusDecoder());
   const {scene:buildings,parser}=await loader.parseAsync(bytes,'');
   const parts=new Set(),nodes=buildings.children.slice();
@@ -873,8 +909,9 @@ async function loadCampusAsset(){
   return {nodes,parts,probes};
  }catch(error){
   console.warn('校园模型加载失败，启用内置备用场景。',error);
+  $('status').textContent='正在载入简化校园';
   return null;
- }finally{clearTimeout(timer)}
+ }
 }
 // GLB 自带漫反射、法线和独立的静态遮蔽 UV。窗玻璃单独补随日照变化的天空反光。
 function buildingFinish(mat,kind,interior,probe){
